@@ -1,381 +1,117 @@
 {% extends "base.html" %}
-
-{% block title %}Doctor Dashboard - Dr. Guli Bekmurodovna{% endblock %}
-
+{% block title %}{{ _('doctor_dashboard') }}: {{ _('site_name') }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
+{% set here = request.full_path %}
+<section class="section">
+  <div class="wrap">
+    <div class="dash-head">
+      <h1>{{ _('doctor_dashboard') }}</h1>
+      <a class="btn btn-quiet btn-sm" href="{{ url_for('manage_media') }}">{{ _('media_admin') }}</a>
+    </div>
 
-<!-- HERO SECTION -->
-<section class="dashboard-hero">
-  <div class="dashboard-hero-overlay"></div>
-  <div class="container scroll-reveal">
-    <div class="row dashboard-layout align-items-center">
-      <!-- Left: Avatar + welcome + stats -->
-      <div class="col-lg-7 mb-4 mb-lg-0">
-        <div class="d-flex align-items-center mb-3">
-          <div class="dash-avatar-frame me-3">
-            <img
-              src="{{ url_for('static', filename='images/dr-guli.png') }}"
-              alt="Dr. Guli Bekmurodovna"
-              loading="lazy"
-            >
-          </div>
-          <div>
-            <div class="tiny text-uppercase letter-spacing-wide text-muted mb-1">
-              <span class="dashboard-text">doctor_dashboard</span>
-            </div>
-            <h1 class="h1-lg mb-2">
-              <span class="dashboard-text">welcome_back</span>, {{ current_user.name }}
-            </h1>
-            <p class="mb-0 text-muted small">
-              <span class="dashboard-text">tagline</span>
-            </p>
-          </div>
-        </div>
+    <div class="stats">
+      <div class="stat"><b>{{ stats['today'] or 0 }}</b><span>{{ _('doc_today') }}</span></div>
+      <div class="stat"><b>{{ stats['upcoming'] or 0 }}</b><span>{{ _('doc_upcoming') }}</span></div>
+      <div class="stat"><b>{{ stats['completed'] or 0 }}</b><span>{{ _('doc_completed') }}</span></div>
+    </div>
 
-        <div class="row g-3">
-          <!-- Stat: All appointments -->
-          <div class="col-sm-6">
-            <div class="dash-stat-card">
-              <div class="dash-stat-label tiny text-uppercase letter-spacing-wide mb-1">
-                <span class="dashboard-text">all_appointments</span>
-              </div>
-              <div class="dash-stat-value">
-                {{ appointments|length }}
-              </div>
-              <div class="dash-stat-sub small">
-                <span class="dashboard-text">doctor_stat_active_sub</span>
-              </div>
-            </div>
-          </div>
+    <div class="dash-cols">
+      <div>
+        <nav class="filter-bar" aria-label="{{ _('doctor_dashboard') }}">
+          {% for v in ['active', 'completed', 'cancelled', 'all'] %}
+            <a class="chip" href="{{ url_for('doctor_dashboard', view=v) }}" {% if view == v %}aria-current="true"{% endif %}>{{ _('doc_view_' + v) }}</a>
+          {% endfor %}
+        </nav>
 
-          <!-- Stat: Registered patients -->
-          <div class="col-sm-6">
-            <div class="dash-stat-card">
-              <div class="dash-stat-label tiny text-uppercase letter-spacing-wide mb-1">
-                <span class="dashboard-text">registered_patients</span>
+        {% if appointments %}
+        <ul class="appt-list">
+          {% for a in appointments %}
+          <li class="appt {% if a['appointment_date'] == today and a['status'] == 'scheduled' %}is-today{% endif %}">
+            <div class="appt-top">
+              <div class="appt-when">
+                <b>{{ fmt_date(a['appointment_date']) }}</b>
+                <span>{{ a['appointment_time'] }}</span>
               </div>
-              <div class="dash-stat-value">
-                {{ patients|length }}
-              </div>
-              <div class="dash-stat-sub small">
-                <span class="dashboard-text">doctor_stat_patients_sub</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Right: Upcoming timeline + media button -->
-      <div class="col-lg-5">
-        <div class="dash-card p-3 p-md-4">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <div>
-              <div class="tiny text-uppercase letter-spacing-wide text-muted mb-1">
-                <span class="dashboard-text">appointments</span>
-              </div>
-              <h5 class="mb-0">
-                <i class="fas fa-stream me-2" aria-hidden="true"></i>
-                <span class="dashboard-text">all_appointments</span>
-              </h5>
-            </div>
-            <a
-              href="{{ url_for('manage_media', lang=lang) }}"
-              class="btn btn-sm btn-outline-primary"
-            >
-              <i class="fas fa-photo-video me-1" aria-hidden="true"></i>
-              <span class="dashboard-text">media_admin</span>
-            </a>
-          </div>
-
-          {% if appointments %}
-            <div class="dash-timeline">
-              {% for appointment in appointments[:4] %}
-              <div class="dash-timeline-item">
-                <div class="dash-timeline-dot"></div>
-                <div class="dash-timeline-content">
-                  <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                      <strong>{{ appointment['appointment_date'] }}</strong>
-                      <div class="small text-muted">
-                        <i class="fas fa-clock me-1" aria-hidden="true"></i>
-                        {{ appointment['appointment_time'] }}
-                      </div>
-                    </div>
-                    <span class="badge
-                          {% if appointment['status'] == 'scheduled' %}bg-warning text-dark
-                          {% elif appointment['status'] == 'completed' %}bg-success
-                          {% else %}bg-secondary{% endif %}">
-                      {% if appointment['status'] == 'completed' %}
-                        <span class="dashboard-text">status_completed</span>
-                      {% elif appointment['status'] == 'scheduled' %}
-                        <span class="dashboard-text">status_scheduled</span>
-                      {% else %}
-                        {{ appointment['status']|capitalize }}
-                      {% endif %}
-                    </span>
-                  </div>
-                  <div class="small mt-1">
-                    {{ appointment['patient_registered_name'] or appointment['patient_name'] }}
-                  </div>
+              <div class="appt-who">
+                <b>{{ a['patient_name'] }}</b>
+                <span class="badge badge-{{ a['status'] }}" style="margin-left: 6px">{{ _('status_' + (a['status'] or 'scheduled')) }}</span>
+                <div class="appt-meta">
+                  <a href="tel:{{ a['patient_phone'] }}">{{ a['patient_phone'] }}</a>
+                  <a href="mailto:{{ a['patient_email'] }}">{{ a['patient_email'] }}</a>
+                  {% if not a['patient_id'] %}<span>{{ _('doc_no_account') }}</span>{% endif %}
                 </div>
+                <div class="appt-meta">
+                  {% if a['session_type'] %}<span>{{ _('doc_format') }}: {{ _('appointment_session_type_' + a['session_type']) }}</span>{% endif %}
+                  {% if a['topic'] %}<span>{{ _('doc_topic') }}: {{ _('appointment_topic_' + a['topic']) }}</span>{% endif %}
+                </div>
+                {% if a['message'] %}<div class="appt-msg">{{ a['message'] }}</div>{% endif %}
               </div>
-              {% endfor %}
+              <div class="appt-actions">
+                {% if a['status'] == 'scheduled' %}
+                  <form method="post" action="{{ url_for('update_appointment_status', appointment_id=a['id']) }}">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ here }}">
+                    <input type="hidden" name="status" value="completed">
+                    <button class="btn btn-primary btn-sm" type="submit">{{ _('doc_mark_done') }}</button>
+                  </form>
+                  <form method="post" action="{{ url_for('update_appointment_status', appointment_id=a['id']) }}">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ here }}">
+                    <input type="hidden" name="status" value="cancelled">
+                    <button class="btn btn-danger btn-sm" type="submit">{{ _('doc_cancel') }}</button>
+                  </form>
+                {% else %}
+                  <form method="post" action="{{ url_for('update_appointment_status', appointment_id=a['id']) }}">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ here }}">
+                    <input type="hidden" name="status" value="scheduled">
+                    <button class="btn btn-quiet btn-sm" type="submit">{{ _('doc_restore') }}</button>
+                  </form>
+                {% endif %}
+              </div>
             </div>
-            <p class="tiny text-muted mt-3 mb-0">
-              <span class="dashboard-text">doctor_upcoming_hint</span>
-            </p>
-          {% else %}
-            <p class="text-muted small mb-0">
-              <i class="fas fa-info-circle me-1" aria-hidden="true"></i>
-              <span class="dashboard-text">no_appointments_yet</span>
-            </p>
-          {% endif %}
-        </div>
+
+            {% if a['patient_id'] %}
+            <details {% if a['notes'] %}{% endif %}>
+              <summary>{{ _('doc_notes') }}{% if a['notes'] %} ✓{% endif %}</summary>
+              <form method="post" action="{{ url_for('add_note', appointment_id=a['id']) }}">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ here }}">
+                <label class="sr-only" for="notes-{{ a['id'] }}">{{ _('doc_notes') }}</label>
+                <textarea id="notes-{{ a['id'] }}" name="notes" rows="5">{{ a['notes'] or '' }}</textarea>
+                <p class="hint">{{ _('doc_notes_hint') }}</p>
+                <div><button class="btn btn-primary btn-sm" type="submit">{{ _('doc_save_notes') }}</button></div>
+              </form>
+            </details>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+          <div class="empty"><p>{{ _('doc_empty') }}</p></div>
+        {% endif %}
       </div>
+
+      <aside>
+        <h2 style="font-size: 1.35rem">{{ _('doc_patients') }}</h2>
+        {% if patients %}
+        <ul class="people">
+          {% for p in patients %}
+          <li>
+            <div>
+              <b>{{ p['name'] }}</b><br>
+              <span class="muted">{{ p['email'] }}{% if p['phone'] %}, {{ p['phone'] }}{% endif %}</span>
+            </div>
+            <span class="muted">{{ p['sessions'] }} {{ _('doc_sessions') }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+          <p class="muted">{{ _('no_patients_yet') }}</p>
+        {% endif %}
+      </aside>
     </div>
   </div>
 </section>
-
-<!-- MAIN DASHBOARD CONTENT -->
-<section class="py-5">
-  <div class="container scroll-reveal">
-    <div class="dash-card p-3 p-md-4">
-      <!-- Tabs -->
-      <ul class="nav nav-tabs mb-4 border-0" id="dashboardTabs" role="tablist">
-        <li class="nav-item" role="presentation">
-          <button
-            class="nav-link active"
-            id="appointments-tab"
-            data-bs-toggle="tab"
-            data-bs-target="#appointments"
-            type="button"
-            role="tab"
-          >
-            <i class="fas fa-calendar-alt me-2" aria-hidden="true"></i>
-            <span class="dashboard-text">appointments</span>
-          </button>
-        </li>
-        <li class="nav-item" role="presentation">
-          <button
-            class="nav-link"
-            id="patients-tab"
-            data-bs-toggle="tab"
-            data-bs-target="#patients"
-            type="button"
-            role="tab"
-          >
-            <i class="fas fa-users me-2" aria-hidden="true"></i>
-            <span class="dashboard-text">registered_patients</span>
-          </button>
-        </li>
-      </ul>
-
-      <div class="tab-content" id="dashboardTabContent">
-        <!-- APPOINTMENTS TAB -->
-        <div class="tab-pane fade show active" id="appointments" role="tabpanel" aria-labelledby="appointments-tab">
-          {% if appointments %}
-            <div class="table-responsive">
-              <table class="table table-hover doctor-table align-middle">
-                <thead>
-                  <tr>
-                    <th><span class="dashboard-text">date</span></th>
-                    <th><span class="dashboard-text">time</span></th>
-                    <th><span class="dashboard-text">patient_name</span></th>
-                    <th><span class="dashboard-text">contact</span></th>
-                    <th><span class="dashboard-text">status</span></th>
-                    <th><span class="dashboard-text">session_notes</span></th>
-                    <th><span class="dashboard-text">actions</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for appointment in appointments %}
-                  <tr>
-                    <td>{{ appointment['appointment_date'] }}</td>
-                    <td>{{ appointment['appointment_time'] }}</td>
-                    <td>
-                      {{ appointment['patient_name'] }}
-                      {% if appointment['patient_registered_name'] %}
-                        <span class="badge bg-success ms-2">
-                          <span class="dashboard-text">registered</span>
-                        </span>
-                      {% else %}
-                        <small class="text-muted">
-                          <span class="dashboard-text">not_registered</span>
-                        </small>
-                      {% endif %}
-                    </td>
-                    <td>
-                      <div class="small">
-                        <div>{{ appointment['patient_email'] }}</div>
-                        <div class="text-muted">{{ appointment['patient_phone'] }}</div>
-                      </div>
-                    </td>
-                    <td>
-                      {% if appointment['status'] == 'scheduled' %}
-                        <span class="badge bg-warning text-dark">
-                          <span class="dashboard-text">status_scheduled</span>
-                        </span>
-                      {% elif appointment['status'] == 'completed' %}
-                        <span class="badge bg-success">
-                          <span class="dashboard-text">status_completed</span>
-                        </span>
-                      {% else %}
-                        <span class="badge bg-secondary">
-                          {{ appointment['status'] }}
-                        </span>
-                      {% endif %}
-                    </td>
-                    <td>
-                      {% if appointment['notes'] %}
-                        <button
-                          type="button"
-                          class="btn btn-sm btn-outline-primary"
-                          data-bs-toggle="modal"
-                          data-bs-target="#notesModal{{ appointment['id'] }}"
-                        >
-                          <i class="fas fa-edit me-1"></i>
-                          <span class="dashboard-text">edit_notes</span>
-                        </button>
-                      {% else %}
-                        <button
-                          type="button"
-                          class="btn btn-sm btn-outline-secondary"
-                          data-bs-toggle="modal"
-                          data-bs-target="#notesModal{{ appointment['id'] }}"
-                        >
-                          <i class="fas fa-plus me-1"></i>
-                          <span class="dashboard-text">add_notes</span>
-                        </button>
-                      {% endif %}
-                    </td>
-                    <td>
-                      {% if appointment['status'] == 'scheduled' %}
-                        <form
-                          method="POST"
-                          action="{{ url_for('update_appointment_status',
-                                             appointment_id=appointment['id'],
-                                             lang=lang) }}"
-                          style="display:inline;"
-                        >
-                          <input type="hidden" name="status" value="completed">
-                          <button
-                            type="submit"
-                            class="btn btn-sm btn-outline-success"
-                          >
-                            <i class="fas fa-check me-1"></i>
-                            <span class="dashboard-text">mark_completed</span>
-                          </button>
-                        </form>
-                      {% else %}
-                        <small class="text-muted">
-                          <span class="dashboard-text">already_completed</span>
-                        </small>
-                      {% endif %}
-                    </td>
-                  </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
-          {% else %}
-            <div class="alert alert-info mb-0">
-              <i class="fas fa-info-circle me-2" aria-hidden="true"></i>
-              <span class="dashboard-text">no_appointments_yet</span>
-            </div>
-          {% endif %}
-        </div>
-
-        <!-- PATIENTS TAB -->
-        <div class="tab-pane fade" id="patients" role="tabpanel" aria-labelledby="patients-tab">
-          <h3 class="mb-4">
-            <span class="dashboard-text">registered_patients</span>
-          </h3>
-
-          {% if patients %}
-            <div class="table-responsive">
-              <table class="table table-hover doctor-table align-middle">
-                <thead>
-                  <tr>
-                    <th><span class="dashboard-text">name</span></th>
-                    <th><span class="dashboard-text">email</span></th>
-                    <th><span class="dashboard-text">phone</span></th>
-                    <th><span class="dashboard-text">created_at</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for patient in patients %}
-                  <tr>
-                    <td>{{ patient['name'] }}</td>
-                    <td>{{ patient['email'] }}</td>
-                    <td>{{ patient['phone'] }}</td>
-                    <td>{{ patient['created_at'] }}</td>
-                  </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
-          {% else %}
-            <div class="alert alert-info mb-0">
-              <i class="fas fa-info-circle me-2" aria-hidden="true"></i>
-              <span class="dashboard-text">no_patients_yet</span>
-            </div>
-          {% endif %}
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-{# All notes modals live here, outside the table/card #}
-{% for appointment in appointments %}
-<div
-  class="modal fade"
-  id="notesModal{{ appointment['id'] }}"
-  tabindex="-1"
-  aria-hidden="true"
->
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">
-          <i class="fas fa-notes-medical me-2" aria-hidden="true"></i>
-          <span class="dashboard-text">session_notes_for</span>
-          {{ appointment['patient_name'] }}
-        </h5>
-        <button
-          type="button"
-          class="btn-close"
-          data-bs-dismiss="modal"
-          aria-label="Close">
-        </button>
-      </div>
-
-      <form method="POST"
-            action="{{ url_for('add_note',
-                               appointment_id=appointment['id']) }}">
-        <div class="modal-body">
-          <textarea
-            class="form-control"
-            name="notes"
-            rows="5"
-            required
-          >{{ appointment['notes'] or '' }}</textarea>
-        </div>
-        <div class="modal-footer">
-          <button
-            type="button"
-            class="btn btn-secondary"
-            data-bs-dismiss="modal"
-          >
-            <span class="dashboard-text">close</span>
-          </button>
-          <button type="submit" class="btn btn-primary">
-            <span class="dashboard-text">save</span>
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-{% endfor %}
-
 {% endblock %}

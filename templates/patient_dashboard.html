@@ -1,233 +1,60 @@
 {% extends "base.html" %}
+{% block title %}{{ _('my_account') }}: {{ _('site_name') }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
 
-{% block title %}My Account - Dr. Guli Bekmurodovna{% endblock %}
+{% macro appt_card(a) %}
+<li class="appt">
+  <div class="appt-top" style="grid-template-columns: 170px 1fr">
+    <div class="appt-when">
+      <b>{{ fmt_date(a['appointment_date']) }}</b>
+      <span>{{ a['appointment_time'] }}</span>
+    </div>
+    <div>
+      <span class="badge badge-{{ a['status'] }}">{{ _('status_' + (a['status'] or 'scheduled')) }}</span>
+      <div class="appt-meta">
+        {% if a['session_type'] %}<span>{{ _('appointment_session_type_' + a['session_type']) }}</span>{% endif %}
+        {% if a['topic'] %}<span>{{ _('appointment_topic_' + a['topic']) }}</span>{% endif %}
+      </div>
+      {% if a['notes'] %}
+        <p class="label" style="margin: 14px 0 4px">{{ _('dash_notes') }}</p>
+        <div class="appt-msg" style="color: var(--ink)">{{ a['notes'] }}</div>
+      {% elif a['status'] == 'completed' %}
+        <p class="hint" style="margin-top: 10px">{{ _('no_notes') }}</p>
+      {% endif %}
+    </div>
+  </div>
+</li>
+{% endmacro %}
 
 {% block content %}
-
-{# --- Compute simple stats from appointments --- #}
-{% set stats = namespace(total=appointments|length, upcoming=0, completed=0) %}
-{% for a in appointments %}
-  {% if a["status"] == "scheduled" %}
-    {% set stats.upcoming = stats.upcoming + 1 %}
-  {% elif a["status"] == "completed" %}
-    {% set stats.completed = stats.completed + 1 %}
-  {% endif %}
-{% endfor %}
-
-<section class="dashboard-hero dashboard-hero--patient">
-  <div class="dashboard-hero-overlay"></div>
-
-  <div class="container">
-    <div class="row dashboard-layout align-items-center gy-4">
-      <!-- Left: Greeting -->
-      <div class="col-lg-6 scroll-reveal">
-        <div class="d-flex align-items-center gap-4 mb-4">
-          <div class="dash-avatar-frame dash-avatar-frame--patient bg-white">
-            <i class="bi bi-person-heart"></i>
-          </div>
-          <div>
-            <p class="text-uppercase small letter-spacing-wide text-muted mb-1">
-              <span class="dashboard-text">welcome_back</span>
-            </p>
-            <h1 class="h3 fw-semibold mb-1">
-              {{ current_user.name or '' }}
-            </h1>
-            <p class="mb-0 text-muted small">
-              {{ current_user.email }}
-            </p>
-          </div>
-        </div>
-
-        <p class="text-muted mb-3 small">
-          <span class="dashboard-text">patient_dashboard_intro</span>
-        </p>
-
-        <div class="d-flex flex-wrap gap-2">
-          <a href="{{ url_for('appointment', lang=lang) }}"
-             class="btn btn-primary btn-sm px-3 rounded-pill">
-            <span class="dashboard-text">book_one</span>
-          </a>
-          <a href="{{ url_for('media', lang=lang) }}"
-             class="btn btn-outline-secondary btn-sm px-3 rounded-pill">
-            <span class="dashboard-text">patient_dashboard_media_button</span>
-          </a>
-        </div>
+<section class="section">
+  <div class="wrap">
+    <div class="dash-head">
+      <div>
+        <h1>{{ _('dash_hello', name=current_user.name) }}</h1>
+        <p class="muted" style="max-width: 36em">{{ _('patient_dashboard_intro') }}</p>
       </div>
-
-      <!-- Right: Stats -->
-      <div class="col-lg-6 scroll-reveal">
-        <div class="row g-3">
-          <div class="col-6 col-md-4">
-            <div class="dash-stat-card h-100">
-              <p class="dash-stat-label mb-1">
-                <span class="dashboard-text">appointments</span>
-              </p>
-              <p class="dash-stat-value mb-0">{{ stats.total }}</p>
-              <p class="dash-stat-sub small text-muted">
-                <span class="dashboard-text">patient_dashboard_total_label</span>
-              </p>
-            </div>
-          </div>
-          <div class="col-6 col-md-4">
-            <div class="dash-stat-card h-100">
-              <p class="dash-stat-label mb-1">
-                <span class="dashboard-text">patient_dashboard_upcoming_label</span>
-              </p>
-              <p class="dash-stat-value mb-0">{{ stats.upcoming }}</p>
-              <p class="dash-stat-sub small text-muted">
-                <span class="dashboard-text">patient_dashboard_upcoming_sub</span>
-              </p>
-            </div>
-          </div>
-          <div class="col-6 col-md-4">
-            <div class="dash-stat-card h-100">
-              <p class="dash-stat-label mb-1">
-                <span class="dashboard-text">patient_dashboard_completed_label</span>
-              </p>
-              <p class="dash-stat-value mb-0">{{ stats.completed }}</p>
-              <p class="dash-stat-sub small text-muted">
-                <span class="dashboard-text">patient_dashboard_completed_sub</span>
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
+      <a class="btn btn-primary" href="{{ url_for('appointment') }}">{{ _('book_one') }}</a>
     </div>
+
+    {% if not appointments %}
+      <div class="empty" style="margin-top: 40px">
+        <p>{{ _('no_appointments') }}</p>
+        <a class="btn btn-primary" href="{{ url_for('appointment') }}">{{ _('book_one') }}</a>
+      </div>
+    {% else %}
+      <h2 style="margin-top: 48px; font-size: 1.5rem">{{ _('dash_upcoming') }}</h2>
+      {% if upcoming %}
+        <ul class="appt-list">{% for a in upcoming|reverse %}{{ appt_card(a) }}{% endfor %}</ul>
+      {% else %}
+        <p class="muted">{{ _('dash_none_upcoming') }}</p>
+      {% endif %}
+
+      {% if past %}
+        <h2 style="margin-top: 48px; font-size: 1.5rem">{{ _('dash_past') }}</h2>
+        <ul class="appt-list">{% for a in past %}{{ appt_card(a) }}{% endfor %}</ul>
+      {% endif %}
+    {% endif %}
   </div>
 </section>
-
-<section class="py-4 py-lg-5">
-  <div class="container">
-    <div class="row g-4">
-      <!-- LEFT: Appointments timeline -->
-      <div class="col-lg-7">
-        <div class="dash-card p-3 p-md-4 h-100 scroll-reveal">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <div>
-              <p class="text-uppercase small letter-spacing-wide text-muted mb-1">
-                <span class="dashboard-text">appointments</span>
-              </p>
-              <h2 class="h5 mb-0">
-                <span class="dashboard-text">patient_dashboard_schedule_title</span>
-              </h2>
-            </div>
-            <a href="{{ url_for('appointment', lang=lang) }}"
-               class="btn btn-outline-primary btn-sm rounded-pill">
-              <span class="dashboard-text">book_one</span>
-            </a>
-          </div>
-
-          {% if appointments %}
-            <div class="dash-timeline dash-timeline--patient">
-              {% for a in appointments %}
-                <div class="dash-timeline-item scroll-reveal">
-                  <div class="dash-timeline-dot dash-timeline-dot--patient"></div>
-                  <div class="dash-timeline-content">
-                    <div class="d-flex justify-content-between align-items-start mb-1">
-                      <div>
-                        <div class="fw-semibold small">
-                          {{ a["appointment_date"] }} &middot; {{ a["appointment_time"] }}
-                        </div>
-                        <div class="tiny text-muted">
-                          {{ a["patient_name"] or current_user.name }}
-                        </div>
-                      </div>
-                      <span class="dash-pill
-                               {% if a['status'] == 'completed' %}dash-pill--inperson{% else %}dash-pill--online{% endif %}">
-                        {% if a["status"] == "completed" %}
-                          <span class="dashboard-text">status_completed</span>
-                        {% elif a["status"] == "scheduled" %}
-                          <span class="dashboard-text">status_scheduled</span>
-                        {% else %}
-                          {{ a["status"]|capitalize }}
-                        {% endif %}
-                      </span>
-                    </div>
-
-                    {% if a["notes"] %}
-                      <p class="small mb-0 text-muted">
-                        {{ a["notes"]|truncate(140, True, "…") }}
-                      </p>
-                    {% else %}
-                      <p class="small mb-0 text-muted">
-                        <span class="dashboard-text">no_notes</span>
-                      </p>
-                    {% endif %}
-                  </div>
-                </div>
-              {% endfor %}
-            </div>
-          {% else %}
-            <div class="text-center py-4">
-              <p class="mb-2 text-muted">
-                <span class="dashboard-text">no_appointments</span>
-              </p>
-              <a href="{{ url_for('appointment', lang=lang) }}"
-                 class="btn btn-primary rounded-pill px-4">
-                <span class="dashboard-text">book_one</span>
-              </a>
-            </div>
-          {% endif %}
-        </div>
-      </div>
-
-      <!-- RIGHT: Session notes -->
-      <div class="col-lg-5">
-        <div class="dash-card p-3 p-md-4 h-100 scroll-reveal">
-          <p class="text-uppercase small letter-spacing-wide text-muted mb-1">
-            <span class="dashboard-text">session_notes</span>
-          </p>
-          <h2 class="h5 mb-3">
-            <span class="dashboard-text">patient_dashboard_notes_section_title</span>
-          </h2>
-
-          {# detect if there is at least one appointment with notes #}
-          {% set notes_state = namespace(has=false) %}
-          {% for a in appointments %}
-            {% if a["notes"] %}
-              {% set notes_state.has = true %}
-            {% endif %}
-          {% endfor %}
-
-          {% if notes_state.has %}
-            <div class="d-flex flex-column gap-3">
-              {% for a in appointments %}
-                {% if a["notes"] %}
-                  <div class="border rounded-3 p-3 bg-light-subtle scroll-reveal">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                      <div class="small fw-semibold">
-                        {{ a["appointment_date"] }} &middot; {{ a["appointment_time"] }}
-                      </div>
-                      <span class="badge rounded-pill bg-success-subtle text-success-emphasis">
-                        {% if a["status"] == "completed" %}
-                          <span class="dashboard-text">status_completed</span>
-                        {% elif a["status"] == "scheduled" %}
-                          <span class="dashboard-text">status_scheduled</span>
-                        {% else %}
-                          {{ a["status"]|capitalize }}
-                        {% endif %}
-                      </span>
-                    </div>
-                    <p class="mb-0 small">
-                      {{ a["notes"] }}
-                    </p>
-                  </div>
-                {% endif %}
-              {% endfor %}
-            </div>
-          {% else %}
-            <p class="text-muted small mb-3">
-              <span class="dashboard-text">no_notes</span>
-            </p>
-            <p class="small text-muted mb-0">
-              <span class="dashboard-text">patient_dashboard_notes_hint</span>
-            </p>
-          {% endif %}
-
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
 {% endblock %}

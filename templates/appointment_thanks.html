@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ _('thanks_title') }}: {{ _('site_name') }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<section class="center-page">
+  <div class="wrap">
+    <div class="done-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="32" height="32"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <h1>{{ _('thanks_title') }}</h1>
+    <p class="lead">
+      {{ _('thanks_text') }}
+      {% if day and slot %}<br>{{ _('thanks_when', day=fmt_date(day), time=slot) }}{% endif %}
+    </p>
+    {% if not current_user.is_authenticated %}
+      <p class="muted" style="max-width: 34em; margin: 0 auto 1.5em">{{ _('thanks_account') }}</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="{{ url_for('patient_login', tab='register') }}">{{ _('thanks_create') }}</a>
+        <a class="btn btn-quiet" href="{{ url_for('index') }}">{{ _('back_home') }}</a>
+      </div>
+    {% else %}
+      <div class="actions">
+        <a class="btn btn-primary" href="{{ url_for('patient_dashboard') }}">{{ _('my_account') }}</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

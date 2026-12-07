@@ -1,280 +1,136 @@
 {% extends "base.html" %}
 
-{% block title %}Home - Dr. Guli Bekmurodovna{% endblock %}
-
 {% block content %}
 
-<!-- HERO: full screen with background photo -->
-<section class="hero-fullscreen d-flex align-items-center">
-  <!-- background image layer -->
-  <div class="hero-image-layer"></div>
-  <!-- color/gradient overlay -->
-  <div class="hero-color-overlay"></div>
-
-  <div class="container position-relative hero-overlay">
-    <div class="row align-items-center gy-4">
-      <div class="col-lg-7">
-        <div class="hero-content reveal-on-scroll">
-          <p class="text-uppercase small fw-semibold letter-spacing-wide text-muted mb-2">
-            <span class="hero-text">welcome</span>
-          </p>
-
-          <h1 class="display-4 fw-semibold mb-3 hero-heading">
-            <span class="hero-text">hero_main_title</span>
-          </h1>
-
-          <p class="lead mb-4 hero-subtitle-text">
-            <span class="hero-text">hero_subtitle</span>
-          </p>
-
-          <div class="d-flex flex-column flex-sm-row gap-3 mb-3 hero-buttons">
-            <a
-              href="{{ url_for('appointment', lang=lang) }}"
-              class="btn btn-primary btn-lg px-4"
-            >
-              <i class="fas fa-calendar-check me-2" aria-hidden="true"></i>
-              <span class="btn-text">book_appointment</span>
-            </a>
-
-            <a
-              href="{{ url_for('about', lang=lang) }}"
-              class="btn btn-outline-light btn-lg px-4"
-            >
-              <i class="fas fa-user me-2" aria-hidden="true"></i>
-              <span class="btn-text">learn_more</span>
-            </a>
-          </div>
-
-          <p class="text-muted small mb-0 hero-note">
-            <span class="hero-text"></span>
-          </p>
-        </div>
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1 class="display">{{ _('hero_main_title') }}</h1>
+      <p class="lead">{{ _('hero_subtitle') }}</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="{{ url_for('appointment') }}">{{ _('book_appointment') }}</a>
+        <a class="btn btn-quiet" href="{{ url_for('about') }}">{{ _('learn_more') }}</a>
       </div>
+      <p class="hero-place">{{ _('hero_place') }}</p>
+    </div>
 
-      <!-- Morphing photo frame on the right (desktop only) -->
-      <div class="col-lg-5 d-none d-lg-flex justify-content-end">
-        <div class="hero-photo-frame reveal-on-scroll"></div>
+    <figure class="hero-portrait">
+      <svg class="contours" viewBox="0 0 400 400" aria-hidden="true">
+        <path d="M60 210c0-90 60-150 145-150s135 65 135 140-55 150-140 150S60 300 60 210Z"/>
+        <path d="M35 205c0-105 70-175 170-175s165 75 165 170-65 180-170 180S35 310 35 205Z"/>
+        <path d="M12 200c0-120 80-198 195-198s190 85 190 198-75 196-195 196S12 320 12 200Z"/>
+      </svg>
+      <div class="breathing-shape">
+        <img src="{{ url_for('static', filename='images/Dr_guli.jpg') }}" alt="{{ _('portrait_alt') }}" width="640" height="640" fetchpriority="high">
       </div>
+    </figure>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <header class="section-head">
+      <h2>{{ _('help_title') }}</h2>
+      <p class="muted">{{ _('help_lead') }}</p>
+    </header>
+    <div class="topics">
+      {% for i in [1, 2, 3] %}
+      <article class="topic">
+        <h3>{{ _('service%d_title' % i) }}</h3>
+        <p>{{ _('service%d_desc' % i) }}</p>
+        <p class="muted small">{{ _('service%d_note' % i) }}</p>
+      </article>
+      {% endfor %}
     </div>
   </div>
 </section>
 
-<!-- ABOUT / INTRO -->
-<section class="py-5 section-soft">
-  <div class="container">
-    <div class="row align-items-center gy-4">
-      <div class="col-lg-5 reveal-on-scroll">
-        <div class="about-card p-4 p-lg-5 h-100">
-          <p class="section-label mb-2">
-            <span class="section-text">about_section_label</span>
-          </p>
-          <h2 class="h2 fw-semibold mb-3">
-            <span class="section-text">about_section_title</span>
-          </h2>
-          <p class="mb-3 text-muted">
-            <span class="section-text">about_section_p1</span>
-          </p>
-          <p class="mb-4 text-muted">
-            <span class="section-text">about_section_p2</span>
-          </p>
-
-          <div class="d-flex align-items-center gap-3">
-            <div class="about-avatar-wrapper">
-              <img
-                src="{{ url_for('static', filename='images/dr-guli.png') }}"
-                alt="Dr. Guli"
-                class="about-avatar"
-                loading="lazy"
-              >
-            </div>
-            <div>
-              <p class="mb-0 fw-semibold">Dr. Guli Bekmurodovna</p>
-              <p class="mb-0 text-muted small">
-                <span class="section-text">about_section_credentials</span>
-              </p>
-            </div>
-          </div>
-        </div>
+<section class="section section-tint">
+  <div class="wrap approach">
+    <div class="approach-intro">
+      <h2>{{ _('approach_home_title') }}</h2>
+      <p>{{ _('about_section_p1') }}</p>
+      <p>{{ _('about_section_p2') }}</p>
+      <a class="text-link" href="{{ url_for('about') }}">{{ _('approach_home_link') }}</a>
+    </div>
+    <dl class="facts">
+      {% for i in [1, 2, 3, 4] %}
+      <div class="fact">
+        <dt>{{ _('about_point%d_title' % i) }}</dt>
+        <dd>{{ _('about_point%d_text' % i) }}</dd>
       </div>
+      {% endfor %}
+    </dl>
+  </div>
+</section>
 
-      <!-- Right side small bullets -->
-      <div class="col-lg-7">
-        <div class="row g-4">
-          <div class="col-md-6 reveal-on-scroll">
-            <div class="mini-card h-100 p-4">
-              <p class="mini-label mb-1">
-                <span class="section-text">about_point1_label</span>
-              </p>
-              <h3 class="h5 fw-semibold mb-2">
-                <span class="section-text">about_point1_title</span>
-              </h3>
-              <p class="mb-0 text-muted small">
-                <span class="section-text">about_point1_text</span>
-              </p>
-            </div>
-          </div>
-
-          <div class="col-md-6 reveal-on-scroll">
-            <div class="mini-card h-100 p-4">
-              <p class="mini-label mb-1">
-                <span class="section-text">about_point2_label</span>
-              </p>
-              <h3 class="h5 fw-semibold mb-2">
-                <span class="section-text">about_point2_title</span>
-              </h3>
-              <p class="mb-0 text-muted small">
-                <span class="section-text">about_point2_text</span>
-              </p>
-            </div>
-          </div>
-
-          <div class="col-md-6 reveal-on-scroll">
-            <div class="mini-card h-100 p-4">
-              <p class="mini-label mb-1">
-                <span class="section-text">about_point3_label</span>
-              </p>
-              <h3 class="h5 fw-semibold mb-2">
-                <span class="section-text">about_point3_title</span>
-              </h3>
-              <p class="mb-0 text-muted small">
-                <span class="section-text">about_point3_text</span>
-              </p>
-            </div>
-          </div>
-
-          <div class="col-md-6 reveal-on-scroll">
-            <div class="mini-card h-100 p-4">
-              <p class="mini-label mb-1">
-                <span class="section-text">about_point4_label</span>
-              </p>
-              <h3 class="h5 fw-semibold mb-2">
-                <span class="section-text">about_point4_title</span>
-              </h3>
-              <p class="mb-0 text-muted small">
-                <span class="section-text">about_point4_text</span>
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
+<section class="section breath-section" aria-labelledby="breath-title">
+  <div class="wrap breath">
+    <div class="breath-copy">
+      <h2 id="breath-title">{{ _('breath_title') }}</h2>
+      <p>{{ _('breath_text') }}</p>
+      <button class="btn btn-quiet" type="button" id="breathBtn"
+              data-start="{{ _('breath_start') }}" data-stop="{{ _('breath_stop') }}">{{ _('breath_start') }}</button>
+    </div>
+    <div class="breath-stage" aria-hidden="true">
+      <div class="breath-ring"></div>
+      <div class="breath-circle" id="breathCircle"></div>
+      <p class="breath-cue" id="breathCue" aria-live="polite"
+         data-in="{{ _('breath_in') }}" data-hold="{{ _('breath_hold') }}"
+         data-out="{{ _('breath_out') }}" data-done="{{ _('breath_done') }}"></p>
     </div>
   </div>
 </section>
 
-<!-- SERVICES / SPECIALIZATIONS -->
-<section class="py-5">
-  <div class="container">
-    <div class="text-center mb-4 mb-lg-5 reveal-on-scroll">
-      <p class="section-label mb-2">
-        <span class="section-text">services_section_label</span>
-      </p>
-      <h2 class="h2 fw-semibold mb-3">
-        <span class="section-text">services_section_title</span>
-      </h2>
-      <p class="text-muted mb-0">
-        <span class="section-text">services_section_subtitle</span>
-      </p>
-    </div>
-
-    <div class="row g-4">
-      <!-- Service 1 -->
-      <div class="col-md-4 reveal-on-scroll">
-        <div class="service-card h-100 p-4">
-          <h3 class="h5 fw-semibold mb-2">
-            <span class="section-text">service1_title</span>
-          </h3>
-          <p class="mb-3 text-muted small">
-            <span class="section-text">service1_desc</span>
-          </p>
-          <p class="mb-0 text-muted tiny">
-            <span class="section-text">service1_note</span>
-          </p>
-        </div>
-      </div>
-
-      <!-- Service 2 -->
-      <div class="col-md-4 reveal-on-scroll">
-        <div class="service-card h-100 p-4">
-          <h3 class="h5 fw-semibold mb-2">
-            <span class="section-text">service2_title</span>
-          </h3>
-          <p class="mb-3 text-muted small">
-            <span class="section-text">service2_desc</span>
-          </p>
-          <p class="mb-0 text-muted tiny">
-            <span class="section-text">service2_note</span>
-          </p>
-        </div>
-      </div>
-
-      <!-- Service 3 -->
-      <div class="col-md-4 reveal-on-scroll">
-        <div class="service-card h-100 p-4">
-          <h3 class="h5 fw-semibold mb-2">
-            <span class="section-text">service3_title</span>
-          </h3>
-          <p class="mb-3 text-muted small">
-            <span class="section-text">service3_desc</span>
-          </p>
-          <p class="mb-0 text-muted tiny">
-            <span class="section-text">service3_note</span>
-          </p>
-        </div>
-      </div>
-    </div>
+<section class="section">
+  <div class="wrap">
+    <header class="section-head">
+      <h2>{{ _('process_title') }}</h2>
+    </header>
+    <ol class="steps">
+      {% for i in [1, 2, 3] %}
+      <li class="step">
+        <h3>{{ _('process_step%d_title' % i) }}</h3>
+        <p class="muted">{{ _('process_step%d_text' % i) }}</p>
+      </li>
+      {% endfor %}
+    </ol>
   </div>
 </section>
 
-<!-- QUOTE / MEDIA -->
-<section class="py-5 section-soft">
-  <div class="container">
-    <div class="quote-card mx-auto p-4 p-lg-5 reveal-on-scroll">
-      <div class="row gy-4 align-items-center">
-        <div class="col-lg-8">
-          <p class="quote-label mb-2">
-            <span class="section-text">quote_label</span>
-          </p>
-          <p class="h4 fw-semibold mb-3">
-            <span class="section-text">quote_text</span>
-          </p>
-          <p class="mb-0 text-muted small">
-            <span class="section-text">quote_note</span>
-          </p>
-        </div>
-        <div class="col-lg-4 text-lg-end text-start">
-          <a
-            href="{{ url_for('media', lang=lang) }}"
-            class="btn btn-outline-secondary px-4"
-          >
-            <i class="fas fa-play-circle me-2" aria-hidden="true"></i>
-            <span class="btn-text">view</span>
-          </a>
-        </div>
-      </div>
-    </div>
+<section class="section section-tint">
+  <div class="wrap quote-wrap">
+    <blockquote class="quote">
+      <p>{{ _('quote_text') }}</p>
+      <footer>{{ _('quote_note') }}</footer>
+    </blockquote>
   </div>
 </section>
 
-<!-- FINAL CTA -->
-<section class="py-5">
-  <div class="container">
-    <div class="final-cta-card text-center mx-auto p-4 p-lg-5 reveal-on-scroll">
-      <p class="section-label mb-2">
-        <span class="cta-text">cta_label</span>
-      </p>
-      <h2 class="h2 fw-semibold mb-3">
-        <span class="cta-text">cta_title</span>
-      </h2>
-      <p class="lead mb-4 text-muted">
-        <span class="cta-text">cta_subtitle</span>
-      </p>
-      <a
-        href="{{ url_for('appointment', lang=lang) }}"
-        class="btn btn-primary btn-lg px-5"
-      >
-        <i class="fas fa-calendar-plus me-2" aria-hidden="true"></i>
-        <span class="btn-text">schedule_now</span>
-      </a>
+{% if media_items %}
+<section class="section">
+  <div class="wrap">
+    <header class="section-head section-head-row">
+      <h2>{{ _('media_home_title') }}</h2>
+      <a class="text-link" href="{{ url_for('media') }}">{{ _('media_browse') }}</a>
+    </header>
+    <ul class="media-list">
+      {% for item in media_items %}
+        {% include "_media_item.html" %}
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  <div class="wrap">
+    <div class="cta">
+      <div>
+        <h2>{{ _('cta_title') }}</h2>
+        <p>{{ _('cta_subtitle') }}</p>
+      </div>
+      <a class="btn btn-light" href="{{ url_for('appointment') }}">{{ _('schedule_now') }}</a>
     </div>
   </div>
 </section>

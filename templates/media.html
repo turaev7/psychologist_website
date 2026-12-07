@@ -1,255 +1,42 @@
 {% extends "base.html" %}
-
+{% block title %}{{ _('media') }}: {{ _('site_name') }}{% endblock %}
 {% block content %}
-
-<!-- MEDIA HERO -->
-<div class="page-hero page-hero--media position-relative">
-  <div class="page-hero-overlay"></div>
-  <div class="container position-relative">
-    <div class="row">
-      <div class="col-lg-8">
-        <div class="page-hero-content py-5 reveal-on-scroll">
-          <p class="text-uppercase tiny letter-spacing-wide text-muted mb-2 media-text"
-             data-key="media">
-            Media
-          </p>
-          <h1 class="h1-lg fw-bold mb-3 media-text" data-key="media_title">
-            Magazines, Podcasts &amp; Media
-          </h1>
-          <p class="lead text-muted mb-0 media-text" data-key="media_intro">
-            Explore podcasts, radio shows, videos and articles where Dr. Guli shares her therapeutic insights.
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<section class="py-5 py-lg-5">
-  <div class="container media-page">
-
-    {% set current_q = q or "" %}
-
-    <!-- FILTERS + SEARCH -->
-    <div class="media-filters mb-4 p-3 p-md-4 rounded-4 bg-white shadow-sm border  scroll-reveal">
-      <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3  scroll-reveal">
-
-        <!-- Filter chips: BUTTONS (no reload) -->
-        <div class="d-flex flex-wrap gap-2">
-          <button type="button"
-                  class="btn btn-sm btn-outline-secondary px-3 media-chip media-text active"
-                  data-filter="all"
-                  data-key="media_filter_all">
-            All
-          </button>
-          <button type="button"
-                  class="btn btn-sm btn-outline-secondary px-3 media-chip media-text"
-                  data-filter="podcast"
-                  data-key="media_filter_podcast">
-            Podcasts
-          </button>
-          <button type="button"
-                  class="btn btn-sm btn-outline-secondary px-3 media-chip media-text"
-                  data-filter="magazine"
-                  data-key="media_filter_magazine">
-            Articles &amp; Magazines
-          </button>
-          <button type="button"
-                  class="btn btn-sm btn-outline-secondary px-3 media-chip media-text"
-                  data-filter="radio"
-                  data-key="media_filter_radio">
-            Radio Shows
-          </button>
-          <button type="button"
-                  class="btn btn-sm btn-outline-secondary px-3 media-chip media-text"
-                  data-filter="video"
-                  data-key="media_filter_video">
-            Videos
-          </button>
-        </div>
-
-        <!-- Search: still backend (GET with ?q=...) -->
-        <div class="media-search-wrapper flex-grow-1 flex-md-grow-0" style="max-width: 260px;">
-          <form class="media-search-form">
-            <div class="media-search-input input-group input-group-sm">
-              <span class="input-group-text">
-                <i class="bi bi-search"></i>
-              </span>
-              <input
-                type="text"
-                id="mediaSearch"
-                class="form-control"
-                placeholder="Search podcasts, articles or shows..."
-                data-key="media_search_placeholder"
-              >
-            </div>
-          </form>
-        </div>
-
-      </div>
-    </div>
-
-    <!-- MEDIA GRID -->
-    <div id="mediaList" class="media-grid">
-      {% if content and content|length > 0 %}
-
-        {% set title_field = "title_" + lang %}
-        {% set desc_field  = "description_" + lang %}
-
-        <div class="row g-3 g-md-4  scroll-reveal">
-          {% for item in content %}
-            {% set item_title = item[title_field] if item[title_field] else item["title_en"] %}
-            {% set item_desc  = item[desc_field] if item[desc_field] else item["description_en"] %}
-            {% set media_type = item["type"]|lower %}
-            {% if media_type not in ["podcast", "magazine", "radio", "video"] %}
-              {% set media_type = "magazine" %}
-            {% endif %}
-
-            <!-- Column is the filterable unit -->
-            <div class="col-sm-6 col-lg-4 media-item"
-                data-type="{{ media_type }}"
-                data-title="{{ (item_title or '')|lower }}"
-                data-desc="{{ (item_desc or '')|lower }}">
-
-              <article class="media-card media-card--compact h-100 d-flex flex-column">
-                <!-- Top: Icon + Badge -->
-                <div class="d-flex align-items-start justify-content-between mb-2">
-                  <div class="media-icon-circle">
-                    {% if media_type == "podcast" %}
-                      <i class="bi bi-mic"></i>
-                    {% elif media_type == "radio" %}
-                      <i class="bi bi-broadcast-pin"></i>
-                    {% elif media_type == "video" %}
-                      <i class="bi bi-play-fill"></i>
-                    {% else %}
-                      <i class="bi bi-journal-text"></i>
-                    {% endif %}
-                  </div>
-                  <span class="media-badge
-                    {% if media_type == 'podcast' %}media-badge--podcast
-                    {% elif media_type == 'video' %}media-badge--video
-                    {% else %}media-badge--article{% endif %}">
-                    {% if media_type == "podcast" %}
-                      <span class="media-text tiny" data-key="podcast">Podcast</span>
-                    {% elif media_type == "radio" %}
-                      <span class="media-text tiny" data-key="radio">Radio</span>
-                    {% elif media_type == "video" %}
-                      <span class="media-text tiny" data-key="video">Video</span>
-                    {% else %}
-                      <span class="media-text tiny" data-key="magazine">Magazine</span>
-                    {% endif %}
-                  </span>
-                </div>
-
-                <!-- Title & Description -->
-                <h3 class="media-title h6 fw-semibold mb-2">
-                  {{ item_title }}
-                </h3>
-
-                {% if item_desc %}
-                  <p class="media-description tiny text-muted mb-3">
-                    {{ item_desc }}
-                  </p>
-                {% endif %}
-
-                <!-- Spacer to push button down -->
-                <div class="flex-grow-1"></div>
-
-                <!-- Bottom-right button -->
-                <div class="d-flex justify-content-end mt-2">
-                  {% if item["link"] %}
-                    <a href="{{ item['link'] }}"
-                       target="_blank"
-                       rel="noopener"
-                       class="btn btn-xs btn-outline-dark px-3 py-1 media-text"
-                       data-key="view">
-                      Open
-                    </a>
-                  {% else %}
-                    <span class="tiny text-muted media-text" data-key="no_link">
-                      No link
-                    </span>
-                  {% endif %}
-                </div>
-              </article>
-            </div>
-          {% endfor %}
-        </div>
-
-      {% else %}
-        <div class="text-center py-5">
-          <p class="text-muted mb-0 media-text" data-key="media_no_items">
-            No media items yet.
-          </p>
-        </div>
-      {% endif %}
-    </div>
+<section class="page-head">
+  <div class="wrap">
+    <h1>{{ _('media_title') }}</h1>
+    <p class="lead">{{ _('media_intro') }}</p>
   </div>
 </section>
 
-<!-- JS: smooth in-page filtering by type -->
-<script>
-  document.addEventListener("DOMContentLoaded", function () {
-    const filterButtons = document.querySelectorAll(".media-chip");
-    const items = document.querySelectorAll(".media-item");
-    const searchInput = document.getElementById("mediaSearch");
-    const searchForm = document.querySelector(".media-search-form");
+<section class="section" style="padding-top: 0">
+  <div class="wrap">
+    <div class="media-tools">
+      <nav class="filter-bar" aria-label="{{ _('media') }}" style="margin: 0">
+        <a class="chip" href="{{ url_for('media', q=q or None) }}" {% if not filter_type %}aria-current="true"{% endif %}>{{ _('media_filter_all') }}</a>
+        {% for m in media_types %}
+          <a class="chip" href="{{ url_for('media', type=m, q=q or None) }}" {% if filter_type == m %}aria-current="true"{% endif %}>{{ _('media_filter_' + m) }}</a>
+        {% endfor %}
+      </nav>
+      <form class="search-form" method="get" action="{{ url_for('media') }}" role="search">
+        {% if filter_type %}<input type="hidden" name="type" value="{{ filter_type }}">{% endif %}
+        <label class="sr-only" for="q">{{ _('search') }}</label>
+        <input type="search" id="q" name="q" value="{{ q }}" placeholder="{{ _('media_search_placeholder') }}">
+        <button class="btn btn-quiet btn-sm" type="submit" style="min-height: 48px">{{ _('search') }}</button>
+      </form>
+    </div>
 
-    let activeFilter = "all";
-    let searchTerm = "";
-
-    function applyFilters() {
-      const term = searchTerm.toLowerCase();
-
-      items.forEach(item => {
-        const type = (item.dataset.type || "").toLowerCase();
-        const title = (item.dataset.title || "");
-        const desc = (item.dataset.desc || "");
-
-        const matchesType =
-          activeFilter === "all" || type === activeFilter;
-
-        const matchesSearch =
-          !term ||
-          title.includes(term) ||
-          desc.includes(term);
-
-        const show = matchesType && matchesSearch;
-        item.style.display = show ? "" : "none";
-      });
-    }
-
-    // Type filter (chips)
-    filterButtons.forEach(btn => {
-      btn.addEventListener("click", () => {
-        filterButtons.forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-
-        activeFilter = (btn.dataset.filter || "all").toLowerCase();
-        applyFilters();
-      });
-    });
-
-    // Live search while typing
-    if (searchInput) {
-      searchInput.addEventListener("input", (e) => {
-        searchTerm = e.target.value.trim().toLowerCase();
-        applyFilters();
-      });
-    }
-
-    // Prevent enter from reloading the page
-    if (searchForm) {
-      searchForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-      });
-    }
-
-    // Initial state
-    applyFilters();
-  });
-</script>
-
-
-
+    {% if content %}
+      <ul class="media-list">
+        {% for item in content %}{% include "_media_item.html" %}{% endfor %}
+      </ul>
+    {% elif q or filter_type %}
+      <div class="empty">
+        <p>{{ _('media_empty_filter') }}</p>
+        <a class="btn btn-quiet" href="{{ url_for('media') }}">{{ _('media_filter_all') }}</a>
+      </div>
+    {% else %}
+      <div class="empty"><p>{{ _('media_no_items') }}</p></div>
+    {% endif %}
+  </div>
+</section>
 {% endblock %}

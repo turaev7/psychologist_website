@@ -1,295 +1,106 @@
 {% extends "base.html" %}
 
-{% block title %}About - Dr. Guli Bekmurodovna{% endblock %}
+{% block title %}{{ _('about') }}: {{ _('site_name') }}{% endblock %}
 
 {% block content %}
 
-<!-- PAGE HERO: ABOUT -->
-<section class="page-hero page-hero--about d-flex align-items-center">
-  <div class="page-hero-overlay"></div>
-  <div class="container position-relative">
-    <div class="row">
-      <div class="col-lg-8">
-        <div class="page-hero-content reveal-on-scroll">
-          <p class="section-label mb-2">
-            <span class="section-text">about_section_label</span>
-          </p>
-          <h1 class="h2 h1-lg fw-semibold mb-3">
-            <span class="section-text">about_hero_title</span>
-          </h1>
-          <p class="text-muted mb-0">
-            <span class="section-text">about_hero_subtitle</span>
-          </p>
-        </div>
-      </div>
+<section class="page-head">
+  <div class="wrap">
+    <h1>{{ _('about_hero_title') }}</h1>
+    <p class="lead">{{ _('about_hero_subtitle') }}</p>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 0">
+  <div class="wrap about-grid">
+    <figure class="about-photo">
+      <img src="{{ url_for('static', filename='images/headshot.jpg') }}" alt="{{ _('portrait_alt') }}" width="680" height="680" loading="lazy">
+    </figure>
+    <div class="about-body">
+      <p class="about-name">{{ _('site_name') }}</p>
+      <p class="muted">{{ _('about_section_credentials') }}</p>
+      <p>{{ _('about_body_paragraph1') }}</p>
+      <p>{{ _('about_body_paragraph2') }}</p>
+      <p>{{ _('about_body_paragraph3') }}</p>
+      <ul class="pills">
+        <li>{{ _('about_pill_trauma') }}</li>
+        <li>{{ _('about_pill_relationships') }}</li>
+        <li>{{ _('about_pill_anxiety') }}</li>
+      </ul>
     </div>
   </div>
 </section>
 
-<!-- MAIN ABOUT CONTENT -->
-<section class="py-5">
-  <div class="container">
-    <div class="row g-4 about-layout">
-      <!-- MAIN BIO -->
-      <div class="col-lg-7">
-        <div class="about-main-card p-4 p-lg-5 reveal-on-scroll">
-          <div class="d-flex align-items-center gap-3 mb-4">
-            <div class="about-avatar-wrapper about-avatar-lg">
-              <img
-                src="{{ url_for('static', filename='images/Dr_guli.jpg') }}"
-                alt="Dr. Guli"
-                class="about-avatar"
-                loading="lazy"
-              >
-            </div>
-            <div>
-              <p class="mb-0 fw-semibold fs-5">
-                Dr. Guli Bekmurodovna
-              </p>
-              <p class="mb-0 text-muted small">
-                <span class="section-text">about_section_credentials</span>
-              </p>
-            </div>
-          </div>
-
-          <p class="mb-3 text-muted">
-            <span class="section-text">about_body_paragraph1</span>
-          </p>
-          <p class="mb-3 text-muted">
-            <span class="section-text">about_body_paragraph2</span>
-          </p>
-          <p class="mb-4 text-muted">
-            <span class="section-text">about_body_paragraph3</span>
-          </p>
-
-          <div class="about-pill-row">
-            <span class="about-pill">
-              <span class="section-text">about_pill_trauma</span>
-            </span>
-            <span class="about-pill">
-              <span class="section-text">about_pill_relationships</span>
-            </span>
-            <span class="about-pill">
-              <span class="section-text">about_pill_anxiety</span>
-            </span>
-          </div>
-        </div>
+<section class="section section-tint">
+  <div class="wrap">
+    <header class="section-head">
+      <h2>{{ _('about_highlights_title') }}</h2>
+      <p class="muted">{{ _('about_highlight_note') }}</p>
+    </header>
+    <dl class="background-list">
+      {% for k in ['experience', 'education', 'modalities', 'languages'] %}
+      <div>
+        <dt>{{ _('about_highlight_%s_label' % k) }}</dt>
+        <dd>{{ _('about_highlight_%s_text' % k) }}</dd>
       </div>
-
-      <!-- SIDE HIGHLIGHTS -->
-      <div class="col-lg-5">
-        <div class="about-highlight-card p-4 p-lg-5 reveal-on-scroll">
-          <h2 class="h5 fw-semibold mb-3">
-            <span class="section-text">about_highlights_title</span>
-          </h2>
-
-          <div class="about-highlight-item mb-3">
-            <p class="about-highlight-label mb-1">
-              <span class="section-text">about_highlight_experience_label</span>
-            </p>
-            <p class="mb-0 text-muted small">
-              <span class="section-text">about_highlight_experience_text</span>
-            </p>
-          </div>
-
-          <div class="about-highlight-item mb-3">
-            <p class="about-highlight-label mb-1">
-              <span class="section-text">about_highlight_education_label</span>
-            </p>
-            <p class="mb-0 text-muted small">
-              <span class="section-text">about_highlight_education_text</span>
-            </p>
-          </div>
-
-          <div class="about-highlight-item mb-3">
-            <p class="about-highlight-label mb-1">
-              <span class="section-text">about_highlight_modalities_label</span>
-            </p>
-            <p class="mb-0 text-muted small">
-              <span class="section-text">about_highlight_modalities_text</span>
-            </p>
-          </div>
-
-          <div class="about-highlight-item mb-3">
-            <p class="about-highlight-label mb-1">
-              <span class="section-text">about_highlight_languages_label</span>
-            </p>
-            <p class="mb-0 text-muted small">
-              <span class="section-text">about_highlight_languages_text</span>
-            </p>
-          </div>
-
-          <div class="about-highlight-note mt-4 pt-3">
-            <p class="tiny text-muted mb-0">
-              <span class="section-text">about_highlight_note</span>
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+      {% endfor %}
+    </dl>
   </div>
 </section>
 
-<!-- APPROACH & FOCUS -->
-<section class="py-5 section-soft">
-  <div class="container">
-    <div class="row g-4 align-items-start">
-      <!-- APPROACH -->
-      <div class="col-lg-6">
-        <div class="approach-card p-4 p-lg-5 reveal-on-scroll">
-          <p class="section-label mb-2">
-            <span class="section-text">about_approach_label</span>
-          </p>
-          <h2 class="h4 fw-semibold mb-3">
-            <span class="section-text">about_approach_title</span>
-          </h2>
-          <p class="mb-3 text-muted">
-            <span class="section-text">about_approach_paragraph1</span>
-          </p>
-          <p class="mb-4 text-muted">
-            <span class="section-text">about_approach_paragraph2</span>
-          </p>
-
-          <ul class="list-unstyled mb-0">
-            <li class="mb-2 d-flex align-items-start gap-2">
-              <span class="approach-dot mt-1"></span>
-              <p class="mb-0 tiny text-muted">
-                <span class="section-text">about_approach_point1</span>
-              </p>
-            </li>
-            <li class="mb-2 d-flex align-items-start gap-2">
-              <span class="approach-dot mt-1"></span>
-              <p class="mb-0 tiny text-muted">
-                <span class="section-text">about_approach_point2</span>
-              </p>
-            </li>
-            <li class="mb-0 d-flex align-items-start gap-2">
-              <span class="approach-dot mt-1"></span>
-              <p class="mb-0 tiny text-muted">
-                <span class="section-text">about_approach_point3</span>
-              </p>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- AREAS OF FOCUS -->
-      <div class="col-lg-6">
-        <div class="focus-card p-4 p-lg-5 reveal-on-scroll">
-          <p class="section-label mb-2">
-            <span class="section-text">about_focus_label</span>
-          </p>
-          <h2 class="h4 fw-semibold mb-3">
-            <span class="section-text">about_focus_title</span>
-          </h2>
-          <p class="mb-4 text-muted">
-            <span class="section-text">about_focus_paragraph</span>
-          </p>
-
-          <div class="focus-tags">
-            <span class="focus-tag">
-              <span class="section-text">about_focus_tag1</span>
-            </span>
-            <span class="focus-tag">
-              <span class="section-text">about_focus_tag2</span>
-            </span>
-            <span class="focus-tag">
-              <span class="section-text">about_focus_tag3</span>
-            </span>
-            <span class="focus-tag">
-              <span class="section-text">about_focus_tag4</span>
-            </span>
-            <span class="focus-tag">
-              <span class="section-text">about_focus_tag5</span>
-            </span>
-          </div>
-        </div>
-      </div>
+<section class="section">
+  <div class="wrap two-col">
+    <div>
+      <h2>{{ _('about_approach_title') }}</h2>
+      <p>{{ _('about_approach_paragraph1') }}</p>
+      <p class="muted">{{ _('about_approach_paragraph2') }}</p>
     </div>
+    <ul class="check-list">
+      <li>{{ _('about_approach_point1') }}</li>
+      <li>{{ _('about_approach_point2') }}</li>
+      <li>{{ _('about_approach_point3') }}</li>
+    </ul>
   </div>
 </section>
 
-<!-- PROFESSIONAL JOURNEY / TIMELINE -->
-<section class="py-5">
-  <div class="container">
-    <div class="text-center mb-4 mb-lg-5 reveal-on-scroll">
-      <p class="section-label mb-2">
-        <span class="section-text">about_timeline_label</span>
-      </p>
-      <h2 class="h3 fw-semibold mb-3">
-        <span class="section-text">about_timeline_title</span>
-      </h2>
-      <p class="text-muted mb-0">
-        <span class="section-text">about_timeline_subtitle</span>
-      </p>
+<section class="section section-tint">
+  <div class="wrap">
+    <header class="section-head">
+      <h2>{{ _('about_focus_title') }}</h2>
+      <p class="muted">{{ _('about_focus_paragraph') }}</p>
+    </header>
+    <ul class="tags">
+      {% for i in range(1, 6) %}<li>{{ _('about_focus_tag%d' % i) }}</li>{% endfor %}
+    </ul>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap two-col">
+    <div>
+      <h2>{{ _('about_timeline_title') }}</h2>
+      <p class="muted">{{ _('about_timeline_subtitle') }}</p>
     </div>
+    <ol class="timeline">
+      {% for i in range(1, 5) %}
+      <li>
+        <p class="when">{{ _('about_timeline_year%d' % i) }}</p>
+        <h3>{{ _('about_timeline_title%d' % i) }}</h3>
+        <p class="muted">{{ _('about_timeline_text%d' % i) }}</p>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
 
-    <div class="timeline reveal-on-scroll">
-      <div class="timeline-line"></div>
-
-      <!-- Item 1 -->
-      <div class="timeline-item">
-        <div class="timeline-dot"></div>
-        <div class="timeline-content">
-          <p class="timeline-year mb-1">
-            <span class="section-text">about_timeline_year1</span>
-          </p>
-          <p class="timeline-title mb-1">
-            <span class="section-text">about_timeline_title1</span>
-          </p>
-          <p class="timeline-text mb-0 text-muted tiny">
-            <span class="section-text">about_timeline_text1</span>
-          </p>
-        </div>
+<section class="section" style="padding-top: 0">
+  <div class="wrap">
+    <div class="cta">
+      <div>
+        <h2>{{ _('cta_title') }}</h2>
+        <p>{{ _('cta_subtitle') }}</p>
       </div>
-
-      <!-- Item 2 -->
-      <div class="timeline-item">
-        <div class="timeline-dot"></div>
-        <div class="timeline-content">
-          <p class="timeline-year mb-1">
-            <span class="section-text">about_timeline_year2</span>
-          </p>
-          <p class="timeline-title mb-1">
-            <span class="section-text">about_timeline_title2</span>
-          </p>
-          <p class="timeline-text mb-0 text-muted tiny">
-            <span class="section-text">about_timeline_text2</span>
-          </p>
-        </div>
-      </div>
-
-      <!-- Item 3 -->
-      <div class="timeline-item">
-        <div class="timeline-dot"></div>
-        <div class="timeline-content">
-          <p class="timeline-year mb-1">
-            <span class="section-text">about_timeline_year3</span>
-          </p>
-          <p class="timeline-title mb-1">
-            <span class="section-text">about_timeline_title3</span>
-          </p>
-          <p class="timeline-text mb-0 text-muted tiny">
-            <span class="section-text">about_timeline_text3</span>
-          </p>
-        </div>
-      </div>
-
-      <!-- Item 4 -->
-      <div class="timeline-item">
-        <div class="timeline-dot"></div>
-        <div class="timeline-content">
-          <p class="timeline-year mb-1">
-            <span class="section-text">about_timeline_year4</span>
-          </p>
-          <p class="timeline-title mb-1">
-            <span class="section-text">about_timeline_title4</span>
-          </p>
-          <p class="timeline-text mb-0 text-muted tiny">
-            <span class="section-text">about_timeline_text4</span>
-          </p>
-        </div>
-      </div>
+      <a class="btn btn-light" href="{{ url_for('appointment') }}">{{ _('schedule_now') }}</a>
     </div>
   </div>
 </section>

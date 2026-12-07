@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ _('nf_title') }}: {{ _('site_name') }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<section class="center-page">
+  <div class="wrap">
+    <h1>{{ _('nf_title') }}</h1>
+    <p class="lead">{{ _('nf_text') }}</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="{{ url_for('index') }}">{{ _('back_home') }}</a>
+      <a class="btn btn-quiet" href="{{ url_for('appointment') }}">{{ _('appointment') }}</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

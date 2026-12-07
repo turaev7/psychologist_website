@@ -33,3 +33,5 @@ therapy.db
 *.pyc
 *.sqlite
 *.sqlite3
+.claude/
+.DS_Store

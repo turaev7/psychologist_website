@@ -1,218 +1,64 @@
 {% extends "base.html" %}
-
+{% block title %}{{ _('login_title') }}: {{ _('site_name') }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
+<section class="section">
+  <div class="wrap auth">
+    <h1>{{ _('login_title') }}</h1>
+    <p class="muted" style="margin-bottom: 28px">{{ _('login_lead') }}</p>
 
-<section class="auth-hero">
-  <div class="auth-hero-overlay"></div>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-login" aria-controls="panel-login" aria-selected="{{ 'true' if active != 'register' else 'false' }}">{{ _('login_tab') }}</button>
+      <button type="button" role="tab" id="tab-register" aria-controls="panel-register" aria-selected="{{ 'true' if active == 'register' else 'false' }}">{{ _('register_tab') }}</button>
+    </div>
 
-  <div class="auth-center-wrapper">
-    <div class="auth-card scroll-reveal">
-      <!-- Header -->
-      <div class="auth-card-header mb-4 ">
-        <p class="tiny text-uppercase letter-spacing-wide text-muted mb-1 media-text"
-           data-key="patient_portal">
-          Patient Portal
-        </p>
-        <h1 class="h3 fw-bold mb-2 media-text" data-key="welcome_back">
-          Welcome Back
-        </h1>
-        <p class="text-muted small mb-0 media-text" data-key="register_info">
-          Registered patients can view their appointment history and read session notes from Dr. Guli.
-        </p>
-      </div>
-
-      <!-- Toggle buttons: Existing vs New -->
-      <div class="btn-group mb-4 w-100" role="group">
-        <button type="button"
-                class="btn btn-sm btn-outline-secondary active"
-                data-auth-toggle="existing">
-          <span class="media-text" data-key="existing_patient">Existing Patient</span>
-        </button>
-        <button type="button"
-                class="btn btn-sm btn-outline-secondary"
-                data-auth-toggle="new">
-          <span class="media-text" data-key="new_patient">New Patient Registration</span>
-        </button>
-      </div>
-
-      <!-- EXISTING PATIENT LOGIN -->
-      <div data-auth-panel="existing">
-        <form method="post"
-              action="{{ url_for('patient_login', lang=lang) }}"
-              novalidate>
-          <input type="hidden" name="action" value="login">
-
-          <div class="mb-3">
-            <label for="loginEmail" class="form-label small media-text" data-key="email">
-              Email
-            </label>
-            <input
-              type="email"
-              class="form-control auth-input"
-              id="loginEmail"
-              name="email"
-              required
-              autocomplete="email"
-              placeholder="...@gmail.com"
-            >
+    <div class="panel" role="tabpanel" id="panel-login" aria-labelledby="tab-login" {% if active == 'register' %}hidden{% endif %}>
+      <form method="post" action="{{ url_for('patient_login') }}" class="stack">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="login">
+        <div class="field">
+          <label for="login-email">{{ _('email') }}</label>
+          <input type="email" id="login-email" name="email" required autocomplete="email" value="{{ request.form.get('email', '') if request.form.get('action') == 'login' else '' }}">
+        </div>
+        <div class="field">
+          <label for="login-password">{{ _('password') }}</label>
+          <div class="pw-wrap">
+            <input type="password" id="login-password" name="password" required autocomplete="current-password">
+            <button type="button" class="pw-toggle" aria-pressed="false" aria-label="{{ _('show_password') }}">{{ _('show_password') }}</button>
           </div>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">{{ _('login') }}</button>
+      </form>
+    </div>
 
-          <div class="mb-3">
-            <label for="loginPassword" class="form-label small media-text" data-key="password">
-              Password
-            </label>
-            <div class="password-wrapper">
-              <input
-                type="password"
-                class="form-control auth-input password-field"
-                id="loginPassword"
-                name="password"
-                required
-                autocomplete="current-password"
-                placeholder="••••••••"
-              >
-              <button type="button" class="toggle-password-btn" tabindex="-1">
-                <i class="bi bi-eye"></i>
-              </button>
-            </div>
+    <div class="panel" role="tabpanel" id="panel-register" aria-labelledby="tab-register" {% if active != 'register' %}hidden{% endif %}>
+      {% set rf = request.form if request.form.get('action') == 'register' else {} %}
+      <form method="post" action="{{ url_for('patient_login', tab='register') }}" class="stack">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="register">
+        <div class="field">
+          <label for="reg-name">{{ _('name') }}</label>
+          <input type="text" id="reg-name" name="name" required autocomplete="name" value="{{ rf.get('name', '') }}">
+        </div>
+        <div class="field">
+          <label for="reg-email">{{ _('email') }}</label>
+          <input type="email" id="reg-email" name="email" required autocomplete="email" value="{{ rf.get('email', '') }}">
+        </div>
+        <div class="field">
+          <label for="reg-phone">{{ _('phone') }} <span class="optional">({{ _('optional') }})</span></label>
+          <input type="tel" id="reg-phone" name="phone" autocomplete="tel" value="{{ rf.get('phone', '') }}">
+        </div>
+        <div class="field">
+          <label for="reg-password">{{ _('password') }} <span class="hint">({{ _('password_hint') }})</span></label>
+          <div class="pw-wrap">
+            <input type="password" id="reg-password" name="password" required minlength="8" autocomplete="new-password">
+            <button type="button" class="pw-toggle" aria-pressed="false" aria-label="{{ _('show_password') }}">{{ _('show_password') }}</button>
           </div>
-
-          <div class="d-grid gap-2 mt-3">
-            <button type="submit" class="btn btn-primary">
-              <span class="media-text" data-key="login">Login</span>
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <!-- NEW PATIENT REGISTRATION -->
-      <div data-auth-panel="new" class="d-none">
-        <form method="post"
-              action="{{ url_for('patient_login', lang=lang) }}"
-              novalidate>
-          <input type="hidden" name="action" value="register">
-
-          <div class="mb-3">
-            <label for="regName" class="form-label small media-text" data-key="name">
-              Full Name
-            </label>
-            <input
-              type="text"
-              class="form-control auth-input"
-              id="regName"
-              name="name"
-              required
-              autocomplete="name"
-            >
-          </div>
-
-          <div class="mb-3">
-            <label for="regEmail" class="form-label small media-text" data-key="email">
-              Email
-            </label>
-            <input
-              type="email"
-              class="form-control auth-input"
-              id="regEmail"
-              name="email"
-              required
-              autocomplete="email"
-              placeholder="...@gmail.com"
-            >
-          </div>
-
-          <div class="mb-3">
-            <label for="regPhone" class="form-label small media-text" data-key="phone">
-              Phone
-            </label>
-            <input
-              type="text"
-              class="form-control auth-input"
-              id="regPhone"
-              name="phone"
-              autocomplete="tel"
-              placeholder="+998 ..."
-            >
-          </div>
-
-          <div class="mb-3">
-            <label for="regPassword" class="form-label small media-text" data-key="password">
-              Password
-            </label>
-            <div class="password-wrapper">
-              <input
-                type="password"
-                class="form-control auth-input password-field"
-                id="regPassword"
-                name="password"
-                required
-                autocomplete="new-password"
-              >
-              <button type="button" class="toggle-password-btn" tabindex="-1">
-                <i class="bi bi-eye"></i>
-              </button>
-            </div>
-          </div>
-
-          <div class="d-grid gap-2 mt-3">
-            <button type="submit" class="btn btn-primary">
-              <span class="media-text" data-key="register">Register</span>
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <!-- Footer text -->
-      <div class="auth-footer mt-4">
-        <p class="tiny text-muted mb-1">
-          <span class="media-text" data-key="note">
-            Note: Registration is required to view session notes from Dr. Guli. You can always book an appointment without registering.
-          </span>
-        </p>
-      </div>
+        </div>
+        <p class="hint">{{ _('register_info') }}</p>
+        <button class="btn btn-primary btn-block" type="submit">{{ _('register') }}</button>
+      </form>
     </div>
   </div>
 </section>
-
-<script>
-  document.addEventListener("DOMContentLoaded", function () {
-    // Toggle between existing / new patient panels
-    const toggles = document.querySelectorAll("[data-auth-toggle]");
-    const panels = document.querySelectorAll("[data-auth-panel]");
-
-    toggles.forEach(btn => {
-      btn.addEventListener("click", () => {
-        const target = btn.dataset.authToggle;
-
-        toggles.forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-
-        panels.forEach(panel => {
-          panel.classList.toggle("d-none", panel.dataset.authPanel !== target);
-        });
-      });
-    });
-
-    // Show/hide password buttons
-    document.querySelectorAll(".toggle-password-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const input = btn.parentElement.querySelector(".password-field");
-        const icon = btn.querySelector("i");
-
-        if (!input) return;
-
-        if (input.type === "password") {
-          input.type = "text";
-          icon.classList.remove("bi-eye");
-          icon.classList.add("bi-eye-slash");
-        } else {
-          input.type = "password";
-          icon.classList.remove("bi-eye-slash");
-          icon.classList.add("bi-eye");
-        }
-      });
-    });
-  });
-</script>
-
 {% endblock %}

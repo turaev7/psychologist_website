@@ -1,149 +1,54 @@
-# Psychologist Website
+# Dr. Guli Bekmurodovna — psychotherapy practice website
 
-## Project Overview
+A trilingual (Uzbek, Russian, English) website for a psychotherapy practice in Tashkent.
 
-The **Psychologist Website** is a clinic web application developed for a professional psychologist as a real client project. The platform provides information about the psychologist, allows patients to explore media content such as podcasts and magazines, and enables users to register and book appointments online.
+**For visitors:** home, about, media library, and online booking with live time-slot availability.
+**For patients:** an optional account to see upcoming and past sessions and read notes the therapist shares.
+**For the therapist:** a dashboard of appointments (mark completed, cancel, restore, write session notes),
+a list of registered patients, and a media manager for podcasts, articles, radio and video.
+New booking requests can be sent to the therapist's Telegram.
 
-This system was designed to improve accessibility to psychological services and simplify appointment scheduling for patients.
+Built with Flask, SQLite and plain CSS/JS. No front-end build step.
 
----
-
-## Features
-
-### Public Pages
-
-* Home page introducing the psychologist
-* About page with professional background information
-* Media section including:
-
-  * Podcasts
-  * Videos
-  * Magazine publications
-* Responsive and user-friendly interface
-
-### Authentication
-
-* Patient registration
-* Patient login
-* Doctor login
-
-### Patient Dashboard
-
-* Book appointments
-* View appointment information
-
-### Doctor Dashboard
-
-* View scheduled appointments
-* Manage patient interactions
-
----
-
-## Project Structure
-
-```
-PSYCHOLOGIST_WEBSITE/
-│
-├── static/
-│   ├── css/
-│   ├── images/
-│   └── js/
-│
-├── templates/
-│   ├── base.html
-│   ├── index.html
-│   ├── about.html
-│   ├── appointment.html
-│   ├── media.html
-│   ├── doctor_login.html
-│   ├── doctor_dashboard.html
-│   ├── doctor_media.html
-│   ├── patient_login.html
-│   └── patient_dashboard.html
-│
-├── app.py
-├── reset.py
-├── requirements.txt
-├── therapy.db
-└── Procfile
-```
-
----
-
-## Technologies Used
-
-* Python
-* Flask
-* HTML5
-* CSS3
-* JavaScript
-* SQLite
-* Jinja2 Templates
-
----
-
-## Installation
-
-### 1. Clone the repository
+## Run locally
 
 ```bash
-git clone https://github.com/your-username/psychologist-website.git
-cd psychologist-website
-```
-
-### 2. Create virtual environment
-
-```bash
-python -m venv venv
-source venv/bin/activate
-```
-
-### 3. Install dependencies
-
-```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
+python app.py            # http://localhost:5050
 ```
 
-### 4. Run the application
+The local therapist password is `DrGuli2024` (development only; production requires `DOCTOR_PASSWORD`).
+
+## Tests
 
 ```bash
-python app.py
+python tests/test_app.py
 ```
 
----
+## Configuration (environment variables)
 
-## Database
+| Variable | Required in production | Purpose |
+|---|---|---|
+| `APP_ENV` | yes, set to `production` | Enables secure cookies and HSTS; requires the two secrets below |
+| `SECRET_KEY` | yes | Signs sessions |
+| `DOCTOR_PASSWORD` | yes | Therapist sign-in password |
+| `DATABASE_PATH` | recommended | Where the SQLite file lives; must be on persistent storage |
+| `SITE_URL` | recommended | Public URL, used for canonical links and the sitemap |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | optional | Sends each new booking to Telegram |
 
-The application uses a SQLite database:
+### Telegram alerts
+1. In Telegram, message **@BotFather**, send `/newbot`, and copy the token.
+2. Send any message to your new bot, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy `chat.id`.
+3. Set both values as environment variables.
 
-```
-therapy.db
-```
+## Deploy
 
-It stores:
+`render.yaml` deploys to Render with a 1 GB persistent disk for the database.
+Any host that runs `gunicorn app:app` works, provided `DATABASE_PATH` points to storage that survives restarts.
 
-* Users
-* Appointments
-* Login credentials
+## Content
 
----
-
-## Real Client Project
-
-This project was developed and delivered for a **clinic psychologist** as a paid freelance project. The goal was to create a simple and professional website where patients could:
-
-* Learn about the psychologist
-* Access educational media content
-* Schedule appointments online
-
----
-
-## Author
-
-Farangiz Bekmurodova
-
----
-
-## License
-
-This project is intended for portfolio and demonstration purposes.
+All text lives in `translations.json` (keys per language). Edit a value there and redeploy.
+Media items are managed from the therapist dashboard.

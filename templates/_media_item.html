@@ -1,0 +1,17 @@
+{% set mtype = item['type'] if item['type'] in ['podcast', 'magazine', 'radio', 'video'] else 'magazine' %}
+<li class="media-item">
+  <span class="media-type media-type-{{ mtype }}">{{ _(mtype) }}</span>
+  <div class="media-body">
+    <h3>
+      {% if item['link'] %}
+        <a href="{{ item['link'] }}" target="_blank" rel="noopener">{{ t_field(item, 'title') }}</a>
+      {% else %}
+        {{ t_field(item, 'title') }}
+      {% endif %}
+    </h3>
+    {% if t_field(item, 'description') %}<p class="muted">{{ t_field(item, 'description') }}</p>{% endif %}
+  </div>
+  {% if item['link'] %}
+    <a class="media-open" href="{{ item['link'] }}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">{{ _('media_open') }}</a>
+  {% endif %}
+</li>

@@ -1,0 +1,37 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+#
+# DEMO setup (free plan): the SQLite database lives on the instance and is wiped
+# on every deploy/restart. Fine for showing the client.
+#
+# PRODUCTION: change `plan: free` to `plan: starter`, uncomment the `disk:` block
+# and the DATABASE_PATH variable, so bookings and patient accounts are kept.
+services:
+  - type: web
+    name: dr-guli-psychotherapy
+    runtime: python
+    plan: free
+    branch: redesign
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 1 --threads 8 --timeout 60
+    healthCheckPath: /healthz
+    # disk:
+    #   name: data
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: APP_ENV
+        value: production
+      # - key: DATABASE_PATH
+      #   value: /var/data/therapy.db
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DOCTOR_PASSWORD
+        sync: false          # you are asked for it when creating the Blueprint
+      - key: SITE_URL
+        sync: false          # optional, e.g. https://drguli.uz
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false          # optional: new-booking alerts
+      - key: TELEGRAM_CHAT_ID
+        sync: false

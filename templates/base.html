@@ -1,321 +1,119 @@
 <!DOCTYPE html>
 <html lang="{{ lang }}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>
-        {% block title %}Dr. Guli Bekmurodovna - Psychotherapist{% endblock %}
-    </title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ _('site_name') }}: {{ _('site_role') }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ _('meta_description') }}{% endblock %}">
+  {% block robots %}{% endblock %}
+  <link rel="canonical" href="{{ site_url }}{{ request.path }}?lang={{ lang }}">
+  {% for code in languages %}
+  <link rel="alternate" hreflang="{{ code }}" href="{{ site_url }}{{ request.path }}?lang={{ code }}">
+  {% endfor %}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ _('site_name') }}: {{ _('site_role') }}">
+  <meta property="og:description" content="{{ _('meta_description') }}">
+  <meta property="og:image" content="{{ site_url }}{{ url_for('static', filename='images/Dr_guli.jpg') }}">
+  <meta name="theme-color" content="#eef1ea">
+  <link rel="icon" href="{{ url_for('static', filename='images/favicon.svg') }}" type="image/svg+xml">
 
-    <!-- Bootstrap & Icons -->
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
-    <link
-        rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    >
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
-
-    <!-- Custom styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=3">
+  <script>
+    try { var t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  {% block head %}{% endblock %}
 </head>
-<body data-theme="light">
-    <nav class="navbar navbar-expand-lg navbar-light">
-        <div class="container">
-            <a class="navbar-brand" href="{{ url_for('index', lang=lang) }}">
-                <i class="fas fa-brain me-2" aria-hidden="true"></i>
-                <span class="brand-text">Dr. Guli Bekmurodovna</span>
-            </a>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip" href="#main">{{ _('skip') }}</a>
 
-            <button
-                class="navbar-toggler"
-                type="button"
-                data-bs-toggle="collapse"
-                data-bs-target="#navbarNav"
-                aria-controls="navbarNav"
-                aria-expanded="false"
-                aria-label="Toggle navigation"
-            >
-                <span class="navbar-toggler-icon"></span>
-            </button>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-name">{{ _('site_name') }}</span>
+        <span class="brand-role">{{ _('site_role') }}</span>
+      </a>
 
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto align-items-center">
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('index', lang=lang) }}">
-                            <span class="nav-text">home</span>
-                        </a>
-                    </li>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">
+        <span class="menu-icon" aria-hidden="true"></span>
+        <span class="sr-only">{{ _('menu') }}</span>
+      </button>
 
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('about', lang=lang) }}">
-                            <span class="nav-text">about</span>
-                        </a>
-                    </li>
+      <nav class="site-nav" id="site-nav" aria-label="{{ _('menu') }}">
+        {% set ep = request.endpoint %}
+        <ul class="nav-links">
+          <li><a href="{{ url_for('about') }}" {% if ep == 'about' %}aria-current="page"{% endif %}>{{ _('about') }}</a></li>
+          <li><a href="{{ url_for('media') }}" {% if ep == 'media' %}aria-current="page"{% endif %}>{{ _('media') }}</a></li>
+          {% if current_user.is_authenticated and current_user.is_doctor %}
+            <li><a href="{{ url_for('doctor_dashboard') }}" {% if ep and ep.startswith(('doctor_dashboard')) %}aria-current="page"{% endif %}>{{ _('doctor_dashboard') }}</a></li>
+            <li><a href="{{ url_for('manage_media') }}" {% if ep == 'manage_media' %}aria-current="page"{% endif %}>{{ _('media_admin') }}</a></li>
+            <li><a href="{{ url_for('doctor_logout') }}">{{ _('logout') }}</a></li>
+          {% elif current_user.is_authenticated %}
+            <li><a href="{{ url_for('patient_dashboard') }}" {% if ep == 'patient_dashboard' %}aria-current="page"{% endif %}>{{ _('my_account') }}</a></li>
+            <li><a href="{{ url_for('patient_logout') }}">{{ _('logout') }}</a></li>
+          {% else %}
+            <li><a href="{{ url_for('patient_login') }}" {% if ep == 'patient_login' %}aria-current="page"{% endif %}>{{ _('patient_login') }}</a></li>
+          {% endif %}
+        </ul>
 
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('appointment', lang=lang) }}">
-                            <span class="nav-text">appointment</span>
-                        </a>
-                    </li>
-
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('media', lang=lang) }}">
-                            <span class="nav-text">media</span>
-                        </a>
-                    </li>
-
-                    {% if current_user.is_authenticated %}
-                        {% if current_user.is_doctor %}
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('doctor_dashboard', lang=lang) }}">
-                                    <span class="nav-text">dashboard</span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('doctor_logout', lang=lang) }}">
-                                    <span class="nav-text">logout</span>
-                                </a>
-                            </li>
-                        {% else %}
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('patient_dashboard', lang=lang) }}">
-                                    <span class="nav-text">my_account</span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('patient_logout', lang=lang) }}">
-                                    <span class="nav-text">logout</span>
-                                </a>
-                            </li>
-                        {% endif %}
-                    {% else %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('patient_login', lang=lang) }}">
-                                <span class="nav-text">patient_login</span>
-                            </a>
-                        </li>
-                    {% endif %}
-
-                    <!-- Language selector -->
-                    <li class="nav-item dropdown ms-3">
-                        <a
-                            class="nav-link dropdown-toggle lang-selector"
-                            href="#"
-                            id="langDropdown"
-                            role="button"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false"
-                        >
-                            <i class="fas fa-globe me-1" aria-hidden="true"></i>
-                            <span class="current-lang">{{ lang.upper() }}</span>
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="langDropdown">
-                            <li>
-                                <a class="dropdown-item lang-option" href="?lang=en" data-lang="en">
-                                    English
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item lang-option" href="?lang=uz" data-lang="uz">
-                                    O'zbek
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item lang-option" href="?lang=ru" data-lang="ru">
-                                    Русский
-                                </a>
-                            </li>
-                        </ul>
-                    </li>
-
-                    <!-- Theme toggle -->
-                    <li class="nav-item ms-2">
-                        <button
-                            type="button"
-                            class="theme-toggle-btn ms-2"
-                            id="themeToggle"
-                            aria-label="Toggle dark mode"
-                        >
-                            <i class="bi bi-moon-stars" id="themeToggleIcon"></i>
-                        </button>
-                    </li>
-                </ul>
-            </div>
+        <div class="nav-tools">
+          <div class="lang-switch" role="group" aria-label="{{ _('language') }}">
+            {% for code in languages %}
+              <a href="{{ lang_url(code) }}" hreflang="{{ code }}" {% if code == lang %}aria-current="true"{% endif %}>{{ code|upper }}</a>
+            {% endfor %}
+          </div>
+          <button class="theme-btn" type="button" id="themeToggle" aria-label="{{ _('theme_toggle') }}" title="{{ _('theme_toggle') }}">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          </button>
+          {% if ep != 'appointment' %}
+          <a class="btn btn-primary btn-sm" href="{{ url_for('appointment') }}">{{ _('appointment') }}</a>
+          {% endif %}
         </div>
-    </nav>
+      </nav>
+    </div>
+  </header>
 
-    <!-- Flash messages -->
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            <div class="container mt-3">
-                {% for category, message in messages %}
-                    <div
-                        class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show"
-                        role="alert"
-                    >
-                        {{ message }}
-                        <button
-                            type="button"
-                            class="btn-close"
-                            data-bs-dismiss="alert"
-                            aria-label="Close"
-                        ></button>
-                    </div>
-                {% endfor %}
-            </div>
-        {% endif %}
-    {% endwith %}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="wrap flashes" role="status">
+        {% for category, message in messages %}
+          <p class="flash flash-{{ 'error' if category == 'error' else 'ok' }}">{{ _(message) }}</p>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
 
-    <main>
-        {% block content %}{% endblock %}
-    </main>
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
 
-    <footer class="footer mt-5">
-        <div class="container">
-            <div class="row">
-                <!-- Contact info -->
-                <div class="col-md-4 mb-3">
-                    <h5><span class="footer-text">contact</span></h5>
-                    <p>
-                        <i class="fas fa-phone me-2" aria-hidden="true"></i>
-                        <a href="tel:+393314086000">+998 97 330 56 81</a>
-                    </p>
-                    <p>
-                        <i class="fas fa-envelope me-2" aria-hidden="true"></i>
-                        <a href="mailto:guliturayeva@psychologist.com">
-                            guliturayeva@psychologist.com
-                        </a>
-                    </p>
-                </div>
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <p class="footer-name">{{ _('site_name') }}</p>
+        <p class="muted">{{ _('footer_blurb') }}</p>
+      </div>
+      <div>
+        <h2 class="footer-h">{{ _('contact') }}</h2>
+        <ul class="plain">
+          <li><a href="tel:+998973305681">+998 97 330 56 81</a></li>
+          <li><a href="mailto:guliturayeva@psychologist.com">guliturayeva@psychologist.com</a></li>
+          <li><a href="https://instagram.com/dr.guli_bekmurodova" target="_blank" rel="noopener">Instagram: dr.guli_bekmurodova</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer-emergency">{{ _('footer_emergency') }}</p>
+      </div>
+    </div>
+    <div class="wrap footer-base">
+      <p>&copy; {{ current_year }} {{ _('site_name') }}. {{ _('rights') }}</p>
+      <a href="{{ url_for('doctor_login') }}">{{ _('doctor_login') }}</a>
+    </div>
+  </footer>
 
-                <!-- Social -->
-                <div class="col-md-4 mb-3">
-                    <h5><span class="footer-text">follow</span></h5>
-                    <a
-                        href="https://instagram.com/dr.guli_bekmurodova"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="social-link"
-                    >
-                        <i class="fab fa-instagram me-2" aria-hidden="true"></i>
-                        dr.guli_bekmurodova
-                    </a>
-                </div>
-
-                <!-- Doctor access -->
-                <div class="col-md-4 mb-3">
-                    <h5><span class="footer-text">doctor_access</span></h5>
-                    <a
-                        href="{{ url_for('doctor_login', lang=lang) }}"
-                        class="btn btn-sm btn-outline-light"
-                    >
-                        <span class="footer-text">doctor_login</span>
-                    </a>
-                </div>
-            </div>
-
-            <div class="text-center mt-3 pt-3 border-top">
-                <p class="mb-0">
-                    &copy; 2025 Dr. Guli Bekmurodovna.
-                    <span class="footer-text">rights</span>
-                </p>
-            </div>
-        </div>
-    </footer>
-
-    <!-- Scripts -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="{{ url_for('static', filename='js/translations.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            const revealElements = document.querySelectorAll(".scroll-reveal");
-
-            const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                entry.target.classList.add("reveal-visible");
-                }
-            });
-            }, {
-            threshold: 0.15,
-            });
-
-            revealElements.forEach(el => observer.observe(el));
-        });
-    </script>
-    <script>
-    (function () {
-        const root = document.documentElement;
-        const toggleBtn = document.getElementById("themeToggle");
-        const icon = document.getElementById("themeToggleIcon");
-
-        if (!toggleBtn || !icon) return;
-
-        // 1. Read saved theme from localStorage
-        const savedTheme = localStorage.getItem("theme");
-        if (savedTheme === "dark" || savedTheme === "light") {
-        root.setAttribute("data-theme", savedTheme);
-        } else {
-        // Optionally respect system preference
-        const prefersDark = window.matchMedia &&
-            window.matchMedia("(prefers-color-scheme: dark)").matches;
-        root.setAttribute("data-theme", prefersDark ? "dark" : "light");
-        }
-
-        function syncIcon() {
-        const current = root.getAttribute("data-theme");
-        if (current === "dark") {
-            icon.classList.remove("bi-moon-stars");
-            icon.classList.add("bi-sun-fill");
-        } else {
-            icon.classList.remove("bi-sun-fill");
-            icon.classList.add("bi-moon-stars");
-        }
-        }
-
-        syncIcon();
-
-        toggleBtn.addEventListener("click", function () {
-        const current = root.getAttribute("data-theme") === "dark" ? "dark" : "light";
-        const next = current === "dark" ? "light" : "dark";
-        root.setAttribute("data-theme", next);
-        localStorage.setItem("theme", next);
-        syncIcon();
-        });
-    })();
-    </script>
-
-    <!-- MOBILE BOTTOM NAV (visible only on phones) -->
-    <nav class="mobile-bottom-nav d-md-none">
-        <!-- HOME -->
-        <a href="{{ url_for('index', lang=lang) }}" class="mobile-nav-item">
-            <i class="bi bi-house"></i>
-            <span class="nav-text" data-key="home">Home</span>
-        </a>
-
-        <!-- ABOUT -->
-        <a href="{{ url_for('about', lang=lang) }}" class="mobile-nav-item">
-            <i class="bi bi-info-circle"></i>
-            <span class="nav-text" data-key="about">About</span>
-        </a>
-
-        <!-- MEDIA -->
-        <a href="{{ url_for('media', lang=lang) }}" class="mobile-nav-item">
-            <i class="bi bi-collection-play"></i>
-            <span class="nav-text" data-key="media">Media</span>
-        </a>
-
-        <!-- PATIENT LOGIN -->
-        <a href="{{ url_for('patient_login', lang=lang) }}" class="mobile-nav-item">
-            <i class="bi bi-person"></i>
-            <span class="nav-text" data-key="patient_login">Patient</span>
-        </a>
-    </nav>
-
-
+  <script src="{{ url_for('static', filename='js/main.js') }}?v=3" defer></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>
