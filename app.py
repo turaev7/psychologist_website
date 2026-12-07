@@ -87,6 +87,7 @@ TOPICS = ("stress", "relationships", "anxiety", "self_esteem", "other")
 STATUSES = ("scheduled", "completed", "cancelled")
 MEDIA_TYPES = ("podcast", "radio", "video", "magazine")
 CONTENT_TYPES = MEDIA_TYPES + ("advice",)
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 with open(os.path.join(BASE_DIR, "translations.json"), encoding="utf-8") as fh:
@@ -117,16 +118,22 @@ def close_db(exception=None):
 
 
 CONTENT_DIR = os.path.join(BASE_DIR, "content")
-SEED_FILES = ("media.json", "advice.json")
+SEED_FILES = ("media.json", "articles.json", "advice.json")
+# Which types go into which content file (used by the export buttons).
+EXPORT_PARTS = {
+    "media": ("podcast", "radio", "video"),
+    "articles": ("magazine",),
+    "advice": ("advice",),
+}
 OLD_PLACEHOLDER_TITLES = {"Understanding the body-mind connection", "Healthy relationships"}
 MEDIA_COLUMNS = ("title_en", "title_uz", "title_ru", "description_en", "description_uz",
-                 "description_ru", "link", "type", "duration")
+                 "description_ru", "link", "type", "duration", "published")
 
 
-def load_seed_content():
+def load_seed_content(names=SEED_FILES):
     """Read the starter content from content/*.json (newest first in each file)."""
     rows = []
-    for name in SEED_FILES:
+    for name in names:
         path = os.path.join(CONTENT_DIR, name)
         if not os.path.exists(path):
             continue
@@ -138,7 +145,7 @@ def load_seed_content():
                     title.get("en") or fallback, title.get("uz") or fallback,
                     title.get("ru") or fallback, desc.get("en", ""), desc.get("uz", ""),
                     desc.get("ru", ""), item.get("link", ""), item.get("type", "video"),
-                    item.get("duration", ""),
+                    item.get("duration", ""), item.get("published", ""),
                 ))
     return rows
 
@@ -148,6 +155,8 @@ def row_to_content(row):
     item = {"type": row["type"], "link": row["link"] or ""}
     if row["duration"]:
         item["duration"] = row["duration"]
+    if row["published"]:
+        item["published"] = row["published"]
     item["title"] = {c: row[f"title_{c}"] for c in ("uz", "ru", "en")}
     item["description"] = {c: row[f"description_{c}"] or "" for c in ("uz", "ru", "en")}
     return item
@@ -216,18 +225,34 @@ def init_db():
             is_admin INTEGER DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"""
     )
-    if "duration" not in {r[1] for r in db.execute("PRAGMA table_info(magazines)")}:
-        db.execute("ALTER TABLE magazines ADD COLUMN duration TEXT")
+    media_cols = {r[1] for r in db.execute("PRAGMA table_info(magazines)")}
+    for col in ("duration", "published"):
+        if col not in media_cols:
+            db.execute(f"ALTER TABLE magazines ADD COLUMN {col} TEXT")
     # Drop the two placeholder items from the first version so real content can load.
     rows = db.execute("SELECT title_en, link FROM magazines").fetchall()
     if rows and all(t in OLD_PLACEHOLDER_TITLES and not link for t, link in rows):
         db.execute("DELETE FROM magazines")
-    if db.execute("SELECT COUNT(*) FROM magazines").fetchone()[0] == 0:
+        db.execute("DROP TABLE IF EXISTS content_seeded")
+    # Each content file is loaded once per database, so a new file (say articles.json)
+    # reaches an existing site, but items the doctor deleted don't come back.
+    has_log = db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='content_seeded'"
+    ).fetchone()
+    db.execute("CREATE TABLE IF NOT EXISTS content_seeded (name TEXT PRIMARY KEY)")
+    if not has_log and db.execute("SELECT COUNT(*) FROM magazines").fetchone()[0]:
+        # Databases filled by the previous version already hold these two files.
+        db.executemany("INSERT OR IGNORE INTO content_seeded VALUES (?)",
+                       [("media.json",), ("advice.json",)])
+    done = {r[0] for r in db.execute("SELECT name FROM content_seeded")}
+    todo = [n for n in SEED_FILES if n not in done and os.path.exists(os.path.join(CONTENT_DIR, n))]
+    if todo:
         # Insert oldest first, so the first item in each file gets the highest id.
         db.executemany(
             f"INSERT INTO magazines ({', '.join(MEDIA_COLUMNS)}) VALUES ({', '.join('?' * len(MEDIA_COLUMNS))})",
-            list(reversed(load_seed_content())),
+            list(reversed(load_seed_content(todo))),
         )
+        db.executemany("INSERT INTO content_seeded VALUES (?)", [(n,) for n in todo])
     db.commit()
     db.close()
 
@@ -335,6 +360,15 @@ YOUTUBE_RE = re.compile(
 )
 
 
+def link_source(link):
+    """Short, readable name of where a link points: "Telegram", "Kun.uz", ..."""
+    host = urllib.parse.urlparse(link or "").netloc.lower()
+    host = re.sub(r"^(www\.|m\.)", "", host)
+    names = {"t.me": "Telegram", "kun.uz": "Kun.uz", "xabar.uz": "Xabar.uz", "zamin.uz": "Zamin.uz",
+             "youtube.com": "YouTube", "youtu.be": "YouTube", "instagram.com": "Instagram"}
+    return names.get(host, host)
+
+
 def youtube_id(link):
     match = YOUTUBE_RE.search(link or "")
     return match.group(1) if match else None
@@ -390,6 +424,7 @@ def inject_helpers():
         "t_field": t_field,
         "fmt_date": fmt_date,
         "youtube_id": youtube_id,
+        "link_source": link_source,
         "current_year": today_local().year,
         "bot_username": bot.username(),
         "site_url": SITE_URL or request.url_root.rstrip("/"),
@@ -842,6 +877,7 @@ def manage_media():
             f.get("description_en", "").strip(), f.get("description_uz", "").strip(),
             f.get("description_ru", "").strip(), link, media_type,
             f.get("duration", "").strip()[:12],
+            f.get("published", "").strip() if DATE_RE.match(f.get("published", "").strip()) else "",
         ]
         if not any(values[:3]) and youtube_id(link):
             values[:3] = [fetch_youtube_title(link)] * 3
@@ -854,7 +890,8 @@ def manage_media():
         if media_id:
             db.execute(
                 """UPDATE magazines SET title_en=?, title_uz=?, title_ru=?, description_en=?,
-                   description_uz=?, description_ru=?, link=?, type=?, duration=? WHERE id=?""",
+                   description_uz=?, description_ru=?, link=?, type=?, duration=?, published=?
+                   WHERE id=?""",
                 (*values, media_id),
             )
             flash_t("ok_media_updated")
@@ -881,11 +918,14 @@ def manage_media():
 @app.route("/doctor/media/export.json")
 @doctor_required
 def export_media():
-    """Download media.json or advice.json in the same format as the files in content/."""
-    part = "advice" if request.args.get("part") == "advice" else "media"
-    op = "=" if part == "advice" else "!="
+    """Download media.json, articles.json or advice.json, same format as the files in content/."""
+    part = request.args.get("part", "media")
+    if part not in EXPORT_PARTS:
+        part = "media"
+    types = EXPORT_PARTS[part]
     rows = get_db().execute(
-        f"SELECT * FROM magazines WHERE type {op} 'advice' ORDER BY id DESC"
+        f"SELECT * FROM magazines WHERE type IN ({', '.join('?' * len(types))}) ORDER BY id DESC",
+        types,
     ).fetchall()
     body = json.dumps([row_to_content(r) for r in rows], ensure_ascii=False, indent=2) + "\n"
     return Response(

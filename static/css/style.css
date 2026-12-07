@@ -434,6 +434,19 @@ h3 { font-size: 1.25rem; line-height: 1.3; }
 }
 .yt-player:focus-visible { outline: 3px solid var(--iris); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .yt-player img { transition: none; } }
+.media-date { margin-left: 10px; font-size: 0.85rem; color: var(--ink-soft); }
+/* Articles have no video: a quiet cover naming where the piece was published. */
+.article-cover {
+  position: relative; display: flex; align-items: flex-end; aspect-ratio: 16 / 9; overflow: hidden;
+  padding: 18px 20px; border-radius: var(--radius); text-decoration: none;
+  background: var(--iris-soft); color: var(--iris); box-shadow: inset 0 0 0 1px var(--line);
+}
+.article-source { font-family: var(--serif); font-size: 1.6rem; line-height: 1; position: relative; }
+.article-mark {
+  position: absolute; right: 14px; top: -18px; font-family: var(--serif);
+  font-size: 9rem; line-height: 1; opacity: 0.22;
+}
+.media-card:hover .article-cover { box-shadow: inset 0 0 0 2px var(--iris); }
 .chip .count { margin-left: 6px; opacity: 0.6; font-variant-numeric: tabular-nums; }
 
 /* ---------- Advice ---------- */

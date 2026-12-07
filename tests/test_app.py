@@ -110,7 +110,12 @@ def test_seed_content_loaded():
     assert page.index(media[0]["title"]["uz"]) < page.index(media[1]["title"]["uz"])
     assert advice[0]["title"]["uz"] not in page     # advice stays off the media page
     assert "i.ytimg.com/vi/LBZRTn_sY98" in page and 'data-yt="LBZRTn_sY98"' in page
-    assert "type=magazine" not in page              # empty filters are hidden
+    assert "type=magazine" in page                  # articles filter shows now that it has items
+    arts = c.get("/media?type=magazine&lang=uz").get_data(as_text=True)
+    articles = json.load(open(os.path.join(appmod.CONTENT_DIR, "articles.json"), encoding="utf-8"))
+    assert all(a["title"]["uz"].replace("’", "&#39;")[:15] in arts.replace("’", "&#39;") for a in articles)
+    assert "article-cover" in arts and "Kun.uz" in arts and "data-yt" not in arts
+    assert "type=radio" in page and c.get("/media?type=nonsense").status_code == 200
     for code in ("uz", "ru", "en"):
         adv = c.get(f"/advice?lang={code}")
         assert adv.status_code == 200
@@ -140,6 +145,8 @@ def test_admin_autotitle_advice_and_export():
     d.post("/doctor/login", data={"_csrf": tok, "password": "test-doctor-pw"})
     d.post("/doctor/media", data={"_csrf": tok, "type": "podcast", "link": "https://youtu.be/aaaaaaaaaaa", "duration": "9:99"})
     assert "Fetched title" in d.get("/media?type=podcast").get_data(as_text=True)
+    arts = json.loads(d.get("/doctor/media/export.json?part=articles").get_data(as_text=True))
+    assert arts and all(x["type"] == "magazine" and x.get("published") for x in arts)
     d.post("/doctor/media", data={"_csrf": tok, "type": "advice", "title_uz": "Yangi maslahat",
                                   "description_uz": "Birinchi qator\n\n- band"})
     adv = d.get("/advice?lang=uz").get_data(as_text=True)
@@ -164,6 +171,13 @@ def test_placeholder_rows_are_replaced():
     appmod.init_db()
     db = sqlite3.connect(appmod.DATABASE)
     assert db.execute("SELECT COUNT(*) FROM magazines").fetchone()[0] == len(appmod.load_seed_content())
+    # A database from the previous version (media + advice, no seed log) gets only the new file.
+    db.execute("DELETE FROM magazines"); db.execute("DROP TABLE content_seeded")
+    db.execute("INSERT INTO magazines (title_en, title_uz, title_ru, type, link) VALUES ('x','x','x','video','https://youtu.be/aaaaaaaaaaa')")
+    db.commit(); db.close()
+    appmod.init_db(); appmod.init_db()
+    db = sqlite3.connect(appmod.DATABASE)
+    assert db.execute("SELECT COUNT(*) FROM magazines").fetchone()[0] == 1 + len(appmod.load_seed_content(["articles.json"]))
     db.close()
 
 

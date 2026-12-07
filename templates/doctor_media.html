@@ -11,6 +11,7 @@
       </div>
       <div class="actions">
         <a class="btn btn-quiet btn-sm" href="{{ url_for('export_media') }}" download>media.json</a>
+        <a class="btn btn-quiet btn-sm" href="{{ url_for('export_media', part='articles') }}" download>articles.json</a>
         <a class="btn btn-quiet btn-sm" href="{{ url_for('export_media', part='advice') }}" download>advice.json</a>
         <a class="btn btn-quiet btn-sm" href="{{ url_for('doctor_dashboard') }}">{{ _('doctor_dashboard') }}</a>
       </div>
@@ -51,6 +52,10 @@
           <div class="field">
             <label for="duration">{{ _('media_duration') }} <span class="hint">({{ _('optional') }})</span></label>
             <input type="text" id="duration" name="duration" placeholder="12:34" maxlength="12" value="{{ (edit_item['duration'] or '') if edit_item else '' }}">
+          </div>
+          <div class="field">
+            <label for="published">{{ _('media_published') }} <span class="hint">({{ _('optional') }})</span></label>
+            <input type="date" id="published" name="published" value="{{ (edit_item['published'] or '') if edit_item else '' }}">
           </div>
           <div class="actions">
             <button class="btn btn-primary" type="submit">{{ _('media_save') }}</button>

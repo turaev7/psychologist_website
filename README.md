@@ -67,10 +67,12 @@ All text lives in `translations.json` (keys per language). Edit a value there an
 
 ### Videos, podcasts and advice
 
-The starter content lives in two files, loaded into an empty database:
+The content lives in these files. Each file is loaded into the database once, so adding a new
+file reaches the live site on the next deploy:
 
 - `content/media.json`: podcasts, radio shows and videos (shown on /media, newest first = top of the file)
-- `content/advice.json`: advice articles (shown on /advice)
+- `content/articles.json`: articles she wrote or was interviewed for (type `magazine`, the "Articles" filter on /media)
+- `content/advice.json`: advice pieces (shown on /advice)
 
 Each item looks like this (`type` is `podcast`, `radio`, `video`, `magazine` or `advice`):
 
@@ -79,6 +81,7 @@ Each item looks like this (`type` is `podcast`, `radio`, `video`, `magazine` or 
   "type": "video",
   "link": "https://www.youtube.com/watch?v=t1p75ddfkCo",
   "duration": "10:40",
+  "published": "2024-01-22",
   "title": {"uz": "…", "ru": "…", "en": "…"},
   "description": {"uz": "…", "ru": "…", "en": "…"}
 }
@@ -88,6 +91,6 @@ For YouTube links the thumbnail and in-page player appear on their own. In advic
 starts a new paragraph, and lines starting with `- ` or `1. ` become lists.
 
 The doctor can also add, edit and delete items at **/doctor/media**: pasting a YouTube link with an
-empty title fills in the title from YouTube. The **media.json** and **advice.json** buttons on that page download
+empty title fills in the title from YouTube. The **media.json**, **articles.json** and **advice.json** buttons on that page download
 the current content in the same format. On the free Render plan the database resets on every deploy, so
 to keep changes made there, save those downloads over the files in `content/` and commit them.

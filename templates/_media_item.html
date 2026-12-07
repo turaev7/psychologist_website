@@ -8,15 +8,21 @@
       <span class="yt-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
       {% if item['duration'] %}<span class="yt-time">{{ item['duration'] }}</span>{% endif %}
     </a>
+  {% elif item['link'] %}
+    <a class="article-cover" href="{{ item['link'] }}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+      <span class="article-source">{{ link_source(item['link']) }}</span>
+      <span class="article-mark">“</span>
+    </a>
   {% endif %}
   <div class="media-card-body">
     <span class="media-type media-type-{{ mtype }}">{{ _(mtype) }}</span>
+    {% if item['published'] %}<span class="media-date">{{ fmt_date(item['published']) }}</span>{% endif %}
     <h3>
       {% if item['link'] %}<a href="{{ item['link'] }}" target="_blank" rel="noopener">{{ title }}</a>{% else %}{{ title }}{% endif %}
     </h3>
     {% if t_field(item, 'description') %}<p class="muted">{{ t_field(item, 'description') }}</p>{% endif %}
     {% if item['link'] and not yt %}
-      <a class="media-open" href="{{ item['link'] }}" target="_blank" rel="noopener">{{ _('media_open') }}</a>
+      <a class="media-open" href="{{ item['link'] }}" target="_blank" rel="noopener">{{ _('media_read_on') }} {{ link_source(item['link']) }}</a>
     {% endif %}
   </div>
 </li>
