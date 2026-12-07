@@ -130,7 +130,10 @@
         <h2>{{ _('cta_title') }}</h2>
         <p>{{ _('cta_subtitle') }}</p>
       </div>
-      <a class="btn btn-light" href="{{ url_for('appointment') }}">{{ _('schedule_now') }}</a>
+      <div class="actions">
+        <a class="btn btn-light" href="{{ url_for('appointment') }}">{{ _('schedule_now') }}</a>
+        {% if bot_username %}<a class="btn btn-outline-light" href="https://t.me/{{ bot_username }}" target="_blank" rel="noopener">{{ _('book_telegram') }}</a>{% endif %}
+      </div>
     </div>
   </div>
 </section>

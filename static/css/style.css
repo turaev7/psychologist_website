@@ -151,6 +151,10 @@ h3 { font-size: 1.25rem; line-height: 1.3; }
 .btn-quiet:hover { background: var(--ink); color: var(--paper); }
 .btn-light { background: var(--paper); color: var(--ink); }
 .btn-light:hover { background: var(--surface); }
+.btn-outline-light { border-color: currentColor; color: var(--on-iris); background: transparent; }
+.btn-outline-light:hover { background: color-mix(in srgb, var(--on-iris) 14%, transparent); }
+.tg-box { margin-top: 24px; padding: 16px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.tg-box p { font-size: 0.95rem; margin-bottom: 12px; }
 .btn-danger { border-color: var(--err); color: var(--err); background: transparent; }
 .btn-danger:hover { background: var(--err-bg); }
 .btn-block { width: 100%; }

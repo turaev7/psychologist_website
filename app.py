@@ -7,11 +7,8 @@ import os
 import re
 import secrets
 import sqlite3
-import threading
 import time
-import urllib.parse
-import urllib.request
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from functools import wraps
 
 from flask import (
@@ -36,6 +33,8 @@ from flask_login import (
 )
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
+
+import bot
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 log = logging.getLogger("practice")
@@ -64,8 +63,18 @@ app.config.update(
 DATABASE = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "therapy.db"))
 DOCTOR_PASSWORD = os.environ.get("DOCTOR_PASSWORD") or ("" if IS_PRODUCTION else "DrGuli2024")
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
-TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
-SITE_URL = os.environ.get("SITE_URL", "").rstrip("/")
+TELEGRAM_CHAT_IDS = {c.strip() for c in os.environ.get("TELEGRAM_CHAT_ID", "").split(",") if c.strip()}
+# RENDER_EXTERNAL_URL is set automatically on Render.
+SITE_URL = (os.environ.get("SITE_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "").rstrip("/")
+TASHKENT = timezone(timedelta(hours=5))  # Uzbekistan has no daylight saving time
+
+
+def now_local():
+    return datetime.now(TASHKENT)
+
+
+def today_local():
+    return now_local().date()
 
 LANGUAGES = ("uz", "ru", "en")
 DEFAULT_LANG = "uz"
@@ -173,9 +182,23 @@ def init_db():
     )
     # Columns added after the first version of the site.
     existing = {r[1] for r in db.execute("PRAGMA table_info(appointments)")}
-    for col in ("session_type", "topic", "message", "language"):
+    for col, kind in (("session_type", "TEXT"), ("topic", "TEXT"), ("message", "TEXT"),
+                      ("language", "TEXT"), ("telegram_chat_id", "INTEGER"),
+                      ("confirmed", "INTEGER DEFAULT 0"), ("source", "TEXT DEFAULT 'site'")):
         if col not in existing:
-            db.execute(f"ALTER TABLE appointments ADD COLUMN {col} TEXT")
+            db.execute(f"ALTER TABLE appointments ADD COLUMN {col} {kind}")
+    db.execute(
+        """CREATE TABLE IF NOT EXISTS tg_users (
+            chat_id INTEGER PRIMARY KEY,
+            lang TEXT,
+            tg_name TEXT,
+            name TEXT,
+            phone TEXT,
+            state TEXT,
+            data TEXT,
+            is_admin INTEGER DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"""
+    )
     if db.execute("SELECT COUNT(*) FROM magazines").fetchone()[0] == 0:
         db.executemany(
             """INSERT INTO magazines (title_en, title_uz, title_ru, description_en,
@@ -275,7 +298,7 @@ def csrf_token():
 
 @app.before_request
 def csrf_protect():
-    if request.method == "POST":
+    if request.method == "POST" and request.endpoint != "telegram.webhook":
         token = request.form.get("_csrf", "")
         if not token or not hmac.compare_digest(token, session.get("_csrf", "")):
             abort(400)
@@ -311,7 +334,8 @@ def inject_helpers():
         "csrf_token": csrf_token,
         "t_field": t_field,
         "fmt_date": fmt_date,
-        "current_year": date.today().year,
+        "current_year": today_local().year,
+        "bot_username": bot.username(),
         "site_url": SITE_URL or request.url_root.rstrip("/"),
     }
 
@@ -328,24 +352,30 @@ def security_headers(resp):
     return resp
 
 
-# ---------- NOTIFICATIONS ----------
+# ---------- BOOKINGS (shared by the website and the Telegram bot) ----------
 
 
-def notify_doctor(text):
-    """Send a Telegram message to the doctor, if a bot is configured."""
-    if not (TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID):
-        return
-
-    def send():
-        try:
-            data = urllib.parse.urlencode({"chat_id": TELEGRAM_CHAT_ID, "text": text}).encode()
-            urllib.request.urlopen(
-                f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage", data, timeout=10
-            )
-        except Exception as exc:  # never break booking because of a notification
-            log.warning("Telegram notification failed: %s", exc)
-
-    threading.Thread(target=send, daemon=True).start()
+def create_appointment(name, email, phone, day, slot, session_type=None, topic=None, message="",
+                       lang=DEFAULT_LANG, patient_id=None, telegram_chat_id=None, source="site"):
+    db = get_db()
+    if patient_id is None and email:
+        row = db.execute("SELECT id FROM patients WHERE email = ?", (email,)).fetchone()
+        patient_id = row["id"] if row else None
+    cur = db.execute(
+        """INSERT INTO appointments
+           (patient_name, patient_email, patient_phone, appointment_date, appointment_time,
+            patient_id, session_type, topic, message, language, telegram_chat_id, source)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (
+            name, email or "", phone, day, slot, patient_id,
+            session_type if session_type in SESSION_TYPES else None,
+            topic if topic in TOPICS else None,
+            message or "", lang, telegram_chat_id, source,
+        ),
+    )
+    db.commit()
+    bot.notify_new_booking(cur.lastrowid)
+    return cur.lastrowid
 
 
 # ---------- SIMPLE LOGIN THROTTLE ----------
@@ -362,6 +392,26 @@ def too_many_attempts(key, limit=8, window=600):
 
 def record_attempt(key):
     _attempts.setdefault(key, []).append(time.time())
+
+
+# ---------- TELEGRAM BOT ----------
+
+app.register_blueprint(bot.bp)
+bot.setup(
+    token=TELEGRAM_BOT_TOKEN,
+    admin_chat_ids=TELEGRAM_CHAT_IDS,
+    doctor_password=DOCTOR_PASSWORD,
+    base_url=SITE_URL if SITE_URL.startswith("https://") else "",
+    get_db=get_db,
+    translations=TRANSLATIONS,
+    languages=LANGUAGES,
+    time_slots=TIME_SLOTS,
+    session_types=SESSION_TYPES,
+    topics=TOPICS,
+    today_local=today_local,
+    now_local=now_local,
+    create_appointment=create_appointment,
+)
 
 
 # ---------- PUBLIC PAGES ----------
@@ -407,7 +457,7 @@ def appointment():
         except ValueError:
             chosen = None
             errors.append("err_required")
-        if chosen and chosen < date.today():
+        if chosen and chosen < today_local():
             errors.append("err_date_past")
         if chosen and chosen.weekday() >= 5:
             errors.append("err_weekend")
@@ -428,28 +478,9 @@ def appointment():
             patient_id = None
             if current_user.is_authenticated and not current_user.is_doctor:
                 patient_id = current_user.id
-            else:
-                row = db.execute("SELECT id FROM patients WHERE email = ?", (email,)).fetchone()
-                patient_id = row["id"] if row else None
-
-            db.execute(
-                """INSERT INTO appointments
-                   (patient_name, patient_email, patient_phone, appointment_date,
-                    appointment_time, patient_id, session_type, topic, message, language)
-                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
-                (
-                    name, email, phone, day, slot, patient_id,
-                    session_type if session_type in SESSION_TYPES else None,
-                    topic if topic in TOPICS else None,
-                    message, g.lang,
-                ),
-            )
-            db.commit()
-            notify_doctor(
-                f"New appointment request\n{name}\n{phone} / {email}\n{day} at {slot}"
-                + (f"\nFormat: {session_type}" if session_type else "")
-                + (f"\nTopic: {topic}" if topic else "")
-                + (f"\n\n{message}" if message else "")
+            create_appointment(
+                name, email, phone, day, slot, session_type, topic, message,
+                lang=g.lang, patient_id=patient_id,
             )
             return redirect(url_for("appointment_thanks", d=day, t=slot))
 
@@ -467,7 +498,7 @@ def appointment():
         time_slots=TIME_SLOTS,
         session_types=SESSION_TYPES,
         topics=TOPICS,
-        min_date=date.today().isoformat(),
+        min_date=today_local().isoformat(),
     ), (400 if errors else 200)
 
 
@@ -579,7 +610,7 @@ def patient_dashboard():
            ORDER BY a.appointment_date DESC, a.appointment_time DESC""",
         (current_user.id,),
     ).fetchall()
-    today = date.today().isoformat()
+    today = today_local().isoformat()
     upcoming = [a for a in appointments if a["status"] == "scheduled" and a["appointment_date"] >= today]
     past = [a for a in appointments if a not in upcoming]
     return render_template(
@@ -638,7 +669,7 @@ def doctor_dashboard():
            LEFT JOIN appointments a ON a.patient_id = p.id
            GROUP BY p.id ORDER BY p.created_at DESC"""
     ).fetchall()
-    today = date.today().isoformat()
+    today = today_local().isoformat()
     stats = db.execute(
         """SELECT
              SUM(status = 'scheduled' AND appointment_date >= ?) AS upcoming,
@@ -665,7 +696,20 @@ def update_appointment_status(appointment_id):
         db = get_db()
         db.execute("UPDATE appointments SET status = ? WHERE id = ?", (status, appointment_id))
         db.commit()
+        if status in ("cancelled", "completed"):
+            bot.notify_patient_status(appointment_id, status)
         flash_t("ok_status")
+    return redirect(safe_next())
+
+
+@app.route("/doctor/appointment/<int:appointment_id>/confirm", methods=["POST"])
+@doctor_required
+def confirm_appointment(appointment_id):
+    db = get_db()
+    db.execute("UPDATE appointments SET confirmed = 1 WHERE id = ?", (appointment_id,))
+    db.commit()
+    bot.notify_patient_status(appointment_id, "confirmed")
+    flash_t("ok_status")
     return redirect(safe_next())
 
 

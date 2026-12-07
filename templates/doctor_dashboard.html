@@ -35,11 +35,16 @@
               </div>
               <div class="appt-who">
                 <b>{{ a['patient_name'] }}</b>
-                <span class="badge badge-{{ a['status'] }}" style="margin-left: 6px">{{ _('status_' + (a['status'] or 'scheduled')) }}</span>
+                {% if a['status'] == 'scheduled' and a['confirmed'] %}
+                  <span class="badge badge-completed" style="margin-left: 6px">{{ _('doc_confirmed') }}</span>
+                {% else %}
+                  <span class="badge badge-{{ a['status'] }}" style="margin-left: 6px">{{ _('status_' + (a['status'] or 'scheduled')) }}</span>
+                {% endif %}
                 <div class="appt-meta">
                   <a href="tel:{{ a['patient_phone'] }}">{{ a['patient_phone'] }}</a>
-                  <a href="mailto:{{ a['patient_email'] }}">{{ a['patient_email'] }}</a>
-                  {% if not a['patient_id'] %}<span>{{ _('doc_no_account') }}</span>{% endif %}
+                  {% if a['patient_email'] %}<a href="mailto:{{ a['patient_email'] }}">{{ a['patient_email'] }}</a>{% endif %}
+                  {% if a['source'] == 'telegram' %}<span>{{ _('doc_via_telegram') }}</span>
+                  {% elif not a['patient_id'] %}<span>{{ _('doc_no_account') }}</span>{% endif %}
                 </div>
                 <div class="appt-meta">
                   {% if a['session_type'] %}<span>{{ _('doc_format') }}: {{ _('appointment_session_type_' + a['session_type']) }}</span>{% endif %}
@@ -49,11 +54,18 @@
               </div>
               <div class="appt-actions">
                 {% if a['status'] == 'scheduled' %}
+                  {% if not a['confirmed'] %}
+                  <form method="post" action="{{ url_for('confirm_appointment', appointment_id=a['id']) }}">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ here }}">
+                    <button class="btn btn-primary btn-sm" type="submit">{{ _('doc_confirm') }}</button>
+                  </form>
+                  {% endif %}
                   <form method="post" action="{{ url_for('update_appointment_status', appointment_id=a['id']) }}">
                     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
                     <input type="hidden" name="next" value="{{ here }}">
                     <input type="hidden" name="status" value="completed">
-                    <button class="btn btn-primary btn-sm" type="submit">{{ _('doc_mark_done') }}</button>
+                    <button class="btn btn-quiet btn-sm" type="submit">{{ _('doc_mark_done') }}</button>
                   </form>
                   <form method="post" action="{{ url_for('update_appointment_status', appointment_id=a['id']) }}">
                     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">

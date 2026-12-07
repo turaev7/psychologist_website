@@ -32,6 +32,6 @@ services:
       - key: SITE_URL
         sync: false          # optional, e.g. https://drguli.uz
       - key: TELEGRAM_BOT_TOKEN
-        sync: false          # optional: new-booking alerts
+        sync: false          # enables the Telegram bot (from @BotFather)
       - key: TELEGRAM_CHAT_ID
-        sync: false
+        sync: false          # optional: therapist chat ID shown by the bot after /admin

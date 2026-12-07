@@ -6,7 +6,7 @@ A trilingual (Uzbek, Russian, English) website for a psychotherapy practice in T
 **For patients:** an optional account to see upcoming and past sessions and read notes the therapist shares.
 **For the therapist:** a dashboard of appointments (mark completed, cancel, restore, write session notes),
 a list of registered patients, and a media manager for podcasts, articles, radio and video.
-New booking requests can be sent to the therapist's Telegram.
+Patients can also book through a button-driven Telegram bot, and the therapist manages bookings from Telegram.
 
 Built with Flask, SQLite and plain CSS/JS. No front-end build step.
 
@@ -25,6 +25,7 @@ The local therapist password is `DrGuli2024` (development only; production requi
 
 ```bash
 python tests/test_app.py
+python tests/test_bot.py   # simulated Telegram conversations, no network
 ```
 
 ## Configuration (environment variables)
@@ -36,12 +37,24 @@ python tests/test_app.py
 | `DOCTOR_PASSWORD` | yes | Therapist sign-in password |
 | `DATABASE_PATH` | recommended | Where the SQLite file lives; must be on persistent storage |
 | `SITE_URL` | recommended | Public URL, used for canonical links and the sitemap |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | optional | Sends each new booking to Telegram |
+| `TELEGRAM_BOT_TOKEN` | optional | Enables the Telegram bot |
+| `TELEGRAM_CHAT_ID` | optional | Therapist chat ID(s) that always receive bookings |
 
-### Telegram alerts
-1. In Telegram, message **@BotFather**, send `/newbot`, and copy the token.
-2. Send any message to your new bot, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy `chat.id`.
-3. Set both values as environment variables.
+### Telegram bot
+
+Set `TELEGRAM_BOT_TOKEN` (from @BotFather). On startup the app registers its webhook at
+`<SITE_URL>/telegram/webhook` (on Render, `RENDER_EXTERNAL_URL` is used automatically).
+
+**Patients** use buttons only: choose a language, book (day → time → format → topic → name →
+phone via "Share my phone number" → optional message → confirm), see their bookings, cancel one,
+read about the practice and get contact details.
+
+**The therapist** opens the bot, sends `/admin`, then the therapist password (the message is deleted).
+From then on every new booking, from the site or the bot, arrives with buttons:
+Confirm, Completed, Cancel. The patient is told in Telegram when a booking is confirmed, cancelled
+or completed. Extra menu buttons list today's and upcoming sessions.
+To keep the therapist registered across restarts on the free plan, put the chat ID the bot shows
+into `TELEGRAM_CHAT_ID` (comma-separate several IDs).
 
 ## Deploy
 

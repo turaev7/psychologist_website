@@ -107,6 +107,12 @@
           <dd><a href="tel:+998973305681">+998 97 330 56 81</a></dd>
         </div>
       </dl>
+      {% if bot_username %}
+      <div class="tg-box">
+        <p>{{ _('telegram_hint') }}</p>
+        <a class="btn btn-quiet btn-sm" href="https://t.me/{{ bot_username }}" target="_blank" rel="noopener">{{ _('book_telegram') }}</a>
+      </div>
+      {% endif %}
       <p class="notice">{{ _('appointment_info_note') }}</p>
     </aside>
   </div>
