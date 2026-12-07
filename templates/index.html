@@ -3,27 +3,27 @@
 {% block content %}
 
 <section class="hero">
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
-      <h1 class="display">{{ _('hero_main_title') }}</h1>
-      <p class="lead">{{ _('hero_subtitle') }}</p>
-      <div class="actions">
-        <a class="btn btn-primary" href="{{ url_for('appointment') }}">{{ _('book_appointment') }}</a>
-        <a class="btn btn-quiet" href="{{ url_for('about') }}">{{ _('learn_more') }}</a>
-      </div>
-      <p class="hero-place">{{ _('hero_place') }}</p>
-    </div>
-
-    <figure class="hero-portrait">
-      <svg class="contours" viewBox="0 0 400 400" aria-hidden="true">
-        <path d="M60 210c0-90 60-150 145-150s135 65 135 140-55 150-140 150S60 300 60 210Z"/>
-        <path d="M35 205c0-105 70-175 170-175s165 75 165 170-65 180-170 180S35 310 35 205Z"/>
-        <path d="M12 200c0-120 80-198 195-198s190 85 190 198-75 196-195 196S12 320 12 200Z"/>
+  <div class="wrap">
+    <div class="hero-panel">
+      <svg class="hero-lines" viewBox="0 0 1200 660" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+        {% include "_contour_paths.html" %}
       </svg>
-      <div class="breathing-shape">
-        <img src="{{ url_for('static', filename='images/Dr_guli.jpg') }}" alt="{{ _('portrait_alt') }}" width="640" height="640" fetchpriority="high">
+      <div class="hero-copy">
+        <h1 class="display">{{ _('hero_main_title') }}</h1>
+        <p class="lead">{{ _('hero_subtitle') }}</p>
+        <div class="actions">
+          <a class="btn btn-gold" href="{{ url_for('appointment') }}">{{ _('book_appointment') }}</a>
+          <a class="btn btn-ghost" href="{{ url_for('about') }}">{{ _('learn_more') }}</a>
+        </div>
       </div>
-    </figure>
+      <figure class="hero-photo">
+        <img src="{{ url_for('static', filename='images/Dr_guli.jpg') }}" alt="{{ _('portrait_alt') }}" width="640" height="640" fetchpriority="high">
+        <figcaption class="hero-badge">
+          <span class="badge-dot" aria-hidden="true"></span>
+          {{ _('hero_place') }}
+        </figcaption>
+      </figure>
+    </div>
   </div>
 </section>
 
@@ -31,16 +31,20 @@
   <div class="wrap">
     <header class="section-head">
       <h2>{{ _('help_title') }}</h2>
-      <p class="muted">{{ _('help_lead') }}</p>
+      <p class="lead">{{ _('help_lead') }}</p>
     </header>
-    <div class="topics">
+    <div class="bento">
       {% for i in [1, 2, 3] %}
-      <article class="topic">
+      <article class="tile tile-{{ i }}">
         <h3>{{ _('service%d_title' % i) }}</h3>
         <p>{{ _('service%d_desc' % i) }}</p>
-        <p class="muted small">{{ _('service%d_note' % i) }}</p>
+        <p class="tile-note">{{ _('service%d_note' % i) }}</p>
       </article>
       {% endfor %}
+      <a class="tile tile-photo" href="{{ url_for('about') }}">
+        <img src="{{ url_for('static', filename='images/headshot.jpg') }}" alt="" width="680" height="680" loading="lazy">
+        <span class="tile-photo-label">{{ _('approach_home_link') }}</span>
+      </a>
     </div>
   </div>
 </section>
@@ -98,7 +102,7 @@
   </div>
 </section>
 
-<section class="section section-tint">
+<section class="section section-forest">
   <div class="wrap quote-wrap">
     <blockquote class="quote">
       <p>{{ _('quote_text') }}</p>
@@ -152,8 +156,8 @@
         <p>{{ _('cta_subtitle') }}</p>
       </div>
       <div class="actions">
-        <a class="btn btn-light" href="{{ url_for('appointment') }}">{{ _('schedule_now') }}</a>
-        {% if bot_username %}<a class="btn btn-outline-light" href="https://t.me/{{ bot_username }}" target="_blank" rel="noopener">{{ _('book_telegram') }}</a>{% endif %}
+        <a class="btn btn-gold" href="{{ url_for('appointment') }}">{{ _('schedule_now') }}</a>
+        {% if bot_username %}<a class="btn btn-ghost" href="https://t.me/{{ bot_username }}" target="_blank" rel="noopener">{{ _('book_telegram') }}</a>{% endif %}
       </div>
     </div>
   </div>

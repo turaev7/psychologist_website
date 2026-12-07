@@ -14,13 +14,13 @@
   <meta property="og:title" content="{{ _('site_name') }}: {{ _('site_role') }}">
   <meta property="og:description" content="{{ _('meta_description') }}">
   <meta property="og:image" content="{{ site_url }}{{ url_for('static', filename='images/Dr_guli.jpg') }}">
-  <meta name="theme-color" content="#eef1ea">
+  <meta name="theme-color" content="#1f3a33">
   <link rel="icon" href="{{ url_for('static', filename='images/favicon.svg') }}" type="image/svg+xml">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=3">
+  <link href="https://fonts.googleapis.com/css2?family=Geologica:wght@300..600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=4">
   <script>
     try { var t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
@@ -32,8 +32,9 @@
   <header class="site-header">
     <div class="wrap header-row">
       <a class="brand" href="{{ url_for('index') }}">
-        <span class="brand-name">{{ _('site_name') }}</span>
-        <span class="brand-role">{{ _('site_role') }}</span>
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="32" height="32"><g fill="none" stroke="currentColor" stroke-width="1.4"><path d="M16 4c7 0 12 5 12 12s-5 12-12 12S4 23 4 16 9 4 16 4Z"/><path d="M16.5 9c4 0 7 3 7 7s-3.2 7.2-7.4 7.2S9 20 9 16.2 12.4 9 16.5 9Z"/><path d="M16.8 13.4c1.7 0 2.9 1.2 2.9 2.8s-1.3 2.8-3 2.8-2.8-1.2-2.8-2.8 1.2-2.8 2.9-2.8Z"/></g></svg></span>
+        <span class="brand-text"><span class="brand-name">{{ _('site_name') }}</span>
+        <span class="brand-role">{{ _('site_role') }}</span></span>
       </a>
 
       <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">
@@ -91,33 +92,42 @@
   </main>
 
   <footer class="site-footer">
-    <div class="wrap footer-grid">
-      <div>
-        <p class="footer-name">{{ _('site_name') }}</p>
-        <p class="muted">{{ _('footer_blurb') }}</p>
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-intro">
+          <p class="footer-name">{{ _('site_name') }}</p>
+          <p>{{ _('footer_blurb') }}</p>
+          <a class="btn btn-gold" href="{{ url_for('appointment') }}">{{ _('book_appointment') }}</a>
+        </div>
+        <nav class="footer-col" aria-label="{{ _('menu') }}">
+          <ul class="plain">
+            <li><a href="{{ url_for('about') }}">{{ _('about') }}</a></li>
+            <li><a href="{{ url_for('media') }}">{{ _('media') }}</a></li>
+            <li><a href="{{ url_for('advice') }}">{{ _('advice') }}</a></li>
+            <li><a href="{{ url_for('appointment') }}">{{ _('appointment') }}</a></li>
+          </ul>
+        </nav>
+        <div class="footer-col">
+          <h2 class="footer-h">{{ _('contact') }}</h2>
+          <ul class="plain">
+            <li><a href="tel:+998973305681">+998 97 330 56 81</a></li>
+            <li><a href="mailto:guliturayeva@psychologist.com">guliturayeva@psychologist.com</a></li>
+            <li><a href="https://instagram.com/dr.guli_bekmurodova" target="_blank" rel="noopener">Instagram</a></li>
+            <li><a href="https://t.me/guli_turaeva_psixolog" target="_blank" rel="noopener">{{ _('footer_tg_channel') }}</a></li>
+            <li><a href="https://www.youtube.com/@Psixoterapevt_turaeva" target="_blank" rel="noopener">YouTube</a></li>
+            {% if bot_username %}<li><a href="https://t.me/{{ bot_username }}" target="_blank" rel="noopener">Telegram: @{{ bot_username }}</a></li>{% endif %}
+          </ul>
+        </div>
       </div>
-      <div>
-        <h2 class="footer-h">{{ _('contact') }}</h2>
-        <ul class="plain">
-          <li><a href="tel:+998973305681">+998 97 330 56 81</a></li>
-          <li><a href="mailto:guliturayeva@psychologist.com">guliturayeva@psychologist.com</a></li>
-          <li><a href="https://instagram.com/dr.guli_bekmurodova" target="_blank" rel="noopener">Instagram: dr.guli_bekmurodova</a></li>
-          <li><a href="https://t.me/guli_turaeva_psixolog" target="_blank" rel="noopener">{{ _('footer_tg_channel') }}</a></li>
-          <li><a href="https://www.youtube.com/@Psixoterapevt_turaeva" target="_blank" rel="noopener">YouTube: Psixoterapevt_turaeva</a></li>
-          {% if bot_username %}<li><a href="https://t.me/{{ bot_username }}" target="_blank" rel="noopener">Telegram: @{{ bot_username }}</a></li>{% endif %}
-        </ul>
+      <p class="footer-emergency">{{ _('footer_emergency') }}</p>
+      <div class="footer-base">
+        <p>&copy; {{ current_year }} {{ _('site_name') }}. {{ _('rights') }}</p>
+        <a href="{{ url_for('doctor_login') }}">{{ _('doctor_login') }}</a>
       </div>
-      <div>
-        <p class="footer-emergency">{{ _('footer_emergency') }}</p>
-      </div>
-    </div>
-    <div class="wrap footer-base">
-      <p>&copy; {{ current_year }} {{ _('site_name') }}. {{ _('rights') }}</p>
-      <a href="{{ url_for('doctor_login') }}">{{ _('doctor_login') }}</a>
     </div>
   </footer>
 
-  <script src="{{ url_for('static', filename='js/main.js') }}?v=3" defer></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}?v=4" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
