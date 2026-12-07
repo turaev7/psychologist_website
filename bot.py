@@ -48,7 +48,20 @@ def enabled():
 
 
 def username():
+    """Bot @username for links. Looked up lazily in each worker process, because
+    gunicorn may fork workers after the startup thread ran in the master."""
+    if not D.get("username") and enabled():
+        import time
+        if time.time() - D.get("_last_lookup", 0) > 60:
+            D["_last_lookup"] = time.time()
+            threading.Thread(target=_lookup_username, daemon=True).start()
     return D.get("username", "")
+
+
+def _lookup_username():
+    me = api("getMe")
+    if me:
+        D["username"] = me.get("username", "")
 
 
 # ---------- Telegram API ----------
