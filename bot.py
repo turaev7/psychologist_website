@@ -60,7 +60,7 @@ def username():
 
 def _lookup_username():
     me = api("getMe")
-    if me:
+    if isinstance(me, dict):
         D["username"] = me.get("username", "")
 
 
