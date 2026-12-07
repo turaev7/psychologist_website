@@ -94,6 +94,80 @@ def test_media_admin():
     assert "Видео" in page and "https://youtube.com/x" in page
 
 
+
+def test_seed_content_loaded():
+    import json
+    media = json.load(open(os.path.join(appmod.CONTENT_DIR, "media.json"), encoding="utf-8"))
+    advice = json.load(open(os.path.join(appmod.CONTENT_DIR, "advice.json"), encoding="utf-8"))
+    for item in media + advice:
+        assert item["title"]["uz"] and item["title"]["ru"] and item["title"]["en"], item
+        assert item["type"] in appmod.CONTENT_TYPES
+        if item["link"]:
+            assert appmod.youtube_id(item["link"]), item["link"]
+    c = app.test_client()
+    page = c.get("/media?lang=uz").get_data(as_text=True)
+    assert media[0]["title"]["uz"] in page          # first file item shows first
+    assert page.index(media[0]["title"]["uz"]) < page.index(media[1]["title"]["uz"])
+    assert advice[0]["title"]["uz"] not in page     # advice stays off the media page
+    assert "i.ytimg.com/vi/LBZRTn_sY98" in page and 'data-yt="LBZRTn_sY98"' in page
+    assert "type=magazine" not in page              # empty filters are hidden
+    for code in ("uz", "ru", "en"):
+        adv = c.get(f"/advice?lang={code}")
+        assert adv.status_code == 200
+        html = adv.get_data(as_text=True)
+        assert all(a["title"][code].replace("’", "&#39;")[:12] in html.replace("’", "&#39;") for a in advice)
+        assert "<ol><li>" in html and "<ul><li>" in html
+    home = c.get("/?lang=en").get_data(as_text=True)
+    assert advice[0]["title"]["en"] in home and media[0]["title"]["en"] in home
+    assert 'data-yt="2Xy_stnzpTw"' in c.get("/about").get_data(as_text=True)
+    assert "/advice" in c.get("/sitemap.xml").get_data(as_text=True)
+
+
+def test_rich_text_and_youtube_id():
+    html = str(appmod.rich_text("Hi <b>\n\n- one\n- two\n\n1. a\n2. b"))
+    assert html == "<p>Hi &lt;b&gt;</p><ul><li>one</li><li>two</li></ul><ol><li>a</li><li>b</li></ol>"
+    for link in ("https://www.youtube.com/watch?v=t1p75ddfkCo", "https://youtu.be/t1p75ddfkCo?t=3",
+                 "https://youtube.com/shorts/t1p75ddfkCo", "https://www.youtube.com/watch?feature=x&v=t1p75ddfkCo"):
+        assert appmod.youtube_id(link) == "t1p75ddfkCo", link
+    assert appmod.youtube_id("https://example.com/x") is None
+
+
+def test_admin_autotitle_advice_and_export():
+    import json
+    appmod.fetch_youtube_title = lambda link: "Fetched title"
+    d = app.test_client()
+    tok = csrf(d, "/doctor/login")
+    d.post("/doctor/login", data={"_csrf": tok, "password": "test-doctor-pw"})
+    d.post("/doctor/media", data={"_csrf": tok, "type": "podcast", "link": "https://youtu.be/aaaaaaaaaaa", "duration": "9:99"})
+    assert "Fetched title" in d.get("/media?type=podcast").get_data(as_text=True)
+    d.post("/doctor/media", data={"_csrf": tok, "type": "advice", "title_uz": "Yangi maslahat",
+                                  "description_uz": "Birinchi qator\n\n- band"})
+    adv = d.get("/advice?lang=uz").get_data(as_text=True)
+    assert "Yangi maslahat" in adv and "<li>band</li>" in adv
+    assert "Yangi maslahat" not in d.get("/media?lang=uz").get_data(as_text=True)
+    out = d.get("/doctor/media/export.json?part=advice")
+    data = json.loads(out.get_data(as_text=True))
+    assert out.headers["Content-Disposition"] == "attachment; filename=advice.json"
+    assert data[0]["title"]["uz"] == "Yangi maslahat" and {"type", "link", "title", "description"} <= set(data[0])
+    assert all(x["type"] == "advice" for x in data)
+    media = json.loads(d.get("/doctor/media/export.json").get_data(as_text=True))
+    assert media[0].get("duration") == "9:99" and all(x["type"] != "advice" for x in media)
+    assert app.test_client().get("/doctor/media/export.json").status_code == 302  # doctors only
+
+
+def test_placeholder_rows_are_replaced():
+    import sqlite3
+    db = sqlite3.connect(appmod.DATABASE)
+    db.execute("DELETE FROM magazines")
+    db.execute("INSERT INTO magazines (title_en, title_uz, title_ru, type) VALUES ('Healthy relationships','a','b','podcast')")
+    db.commit(); db.close()
+    appmod.init_db()
+    db = sqlite3.connect(appmod.DATABASE)
+    assert db.execute("SELECT COUNT(*) FROM magazines").fetchone()[0] == len(appmod.load_seed_content())
+    db.close()
+
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

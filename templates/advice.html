@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ _('advice') }}: {{ _('site_name') }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="wrap">
+    <h1>{{ _('advice_title') }}</h1>
+    <p class="lead">{{ _('advice_intro') }}</p>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 0">
+  <div class="wrap">
+    {% if items %}
+      <ul class="advice-list">
+        {% for item in items %}
+        <li>
+          <details class="advice-item" id="a{{ item['id'] }}" {% if loop.first %}open{% endif %}>
+            <summary><h2>{{ t_field(item, 'title') }}</h2></summary>
+            <div class="advice-body">
+              {{ t_field(item, 'description')|rich }}
+              {% if item['link'] %}
+                {% set yt = youtube_id(item['link']) %}
+                {% if yt %}
+                  <p class="muted" style="margin-bottom: 12px">{{ _('advice_watch') }}</p>
+                  <div class="video-frame">
+                    <a class="yt-player" href="{{ item['link'] }}" target="_blank" rel="noopener" data-yt="{{ yt }}" aria-label="{{ _('media_play') }}: {{ t_field(item, 'title') }}">
+                      <img src="https://i.ytimg.com/vi/{{ yt }}/hqdefault.jpg" alt="" width="480" height="360" loading="lazy" decoding="async">
+                      <span class="yt-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
+                    </a>
+                  </div>
+                {% else %}
+                  <a class="media-open" href="{{ item['link'] }}" target="_blank" rel="noopener">{{ _('media_open') }}</a>
+                {% endif %}
+              {% endif %}
+            </div>
+          </details>
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty"><p>{{ _('media_no_items') }}</p></div>
+    {% endif %}
+
+    <div class="cta" style="margin-top: 56px">
+      <div>
+        <h2>{{ _('advice_cta_title') }}</h2>
+        <p>{{ _('advice_cta_text') }}</p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-light" href="{{ url_for('appointment') }}">{{ _('schedule_now') }}</a>
+        <a class="btn btn-outline-light" href="https://t.me/guli_turaeva_psixolog" target="_blank" rel="noopener">{{ _('footer_tg_channel') }}</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

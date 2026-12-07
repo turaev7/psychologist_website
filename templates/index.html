@@ -107,6 +107,27 @@
   </div>
 </section>
 
+{% if advice_items %}
+<section class="section">
+  <div class="wrap">
+    <header class="section-head section-head-row">
+      <h2>{{ _('advice_home_title') }}</h2>
+      <a class="text-link" href="{{ url_for('advice') }}">{{ _('advice_browse') }}</a>
+    </header>
+    <ul class="advice-teasers">
+      {% for item in advice_items %}
+      <li>
+        <a href="{{ url_for('advice') }}#a{{ item['id'] }}">
+          <h3>{{ t_field(item, 'title') }}</h3>
+          <p>{{ t_field(item, 'description')|truncate(150) }}</p>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+
 {% if media_items %}
 <section class="section">
   <div class="wrap">

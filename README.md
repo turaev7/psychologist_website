@@ -64,4 +64,30 @@ Any host that runs `gunicorn app:app` works, provided `DATABASE_PATH` points to 
 ## Content
 
 All text lives in `translations.json` (keys per language). Edit a value there and redeploy.
-Media items are managed from the therapist dashboard.
+
+### Videos, podcasts and advice
+
+The starter content lives in two files, loaded into an empty database:
+
+- `content/media.json`: podcasts, radio shows and videos (shown on /media, newest first = top of the file)
+- `content/advice.json`: advice articles (shown on /advice)
+
+Each item looks like this (`type` is `podcast`, `radio`, `video`, `magazine` or `advice`):
+
+```json
+{
+  "type": "video",
+  "link": "https://www.youtube.com/watch?v=t1p75ddfkCo",
+  "duration": "10:40",
+  "title": {"uz": "…", "ru": "…", "en": "…"},
+  "description": {"uz": "…", "ru": "…", "en": "…"}
+}
+```
+
+For YouTube links the thumbnail and in-page player appear on their own. In advice text, a blank line
+starts a new paragraph, and lines starting with `- ` or `1. ` become lists.
+
+The doctor can also add, edit and delete items at **/doctor/media**: pasting a YouTube link with an
+empty title fills in the title from YouTube. The **media.json** and **advice.json** buttons on that page download
+the current content in the same format. On the free Render plan the database resets on every deploy, so
+to keep changes made there, save those downloads over the files in `content/` and commit them.

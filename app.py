@@ -8,6 +8,8 @@ import re
 import secrets
 import sqlite3
 import time
+import urllib.parse
+import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from functools import wraps
 
@@ -31,6 +33,7 @@ from flask_login import (
     login_user,
     logout_user,
 )
+from markupsafe import Markup, escape
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -82,7 +85,8 @@ TIME_SLOTS = ["09:00", "10:00", "11:00", "12:00", "14:00", "15:00", "16:00", "17
 SESSION_TYPES = ("online", "in_person", "hybrid")
 TOPICS = ("stress", "relationships", "anxiety", "self_esteem", "other")
 STATUSES = ("scheduled", "completed", "cancelled")
-MEDIA_TYPES = ("podcast", "magazine", "radio", "video")
+MEDIA_TYPES = ("podcast", "radio", "video", "magazine")
+CONTENT_TYPES = MEDIA_TYPES + ("advice",)
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 with open(os.path.join(BASE_DIR, "translations.json"), encoding="utf-8") as fh:
@@ -112,28 +116,41 @@ def close_db(exception=None):
         db.close()
 
 
-SEED_MEDIA = [
-    (
-        "Understanding the body-mind connection",
-        "Tana va aql aloqasini tushunish",
-        "Понимание связи тела и разума",
-        "How physical sensations and emotional states influence each other.",
-        "Jismoniy sezgilar va hissiy holatlar bir-biriga qanday ta'sir qiladi.",
-        "Как телесные ощущения и эмоциональные состояния влияют друг на друга.",
-        "",
-        "magazine",
-    ),
-    (
-        "Healthy relationships",
-        "Sog‘lom munosabatlar",
-        "Здоровые отношения",
-        "Building strong and meaningful connections with others.",
-        "Boshqalar bilan mustahkam va ma'noli aloqalar o‘rnatish.",
-        "Как строить крепкие и значимые связи с другими.",
-        "",
-        "podcast",
-    ),
-]
+CONTENT_DIR = os.path.join(BASE_DIR, "content")
+SEED_FILES = ("media.json", "advice.json")
+OLD_PLACEHOLDER_TITLES = {"Understanding the body-mind connection", "Healthy relationships"}
+MEDIA_COLUMNS = ("title_en", "title_uz", "title_ru", "description_en", "description_uz",
+                 "description_ru", "link", "type", "duration")
+
+
+def load_seed_content():
+    """Read the starter content from content/*.json (newest first in each file)."""
+    rows = []
+    for name in SEED_FILES:
+        path = os.path.join(CONTENT_DIR, name)
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as fh:
+            for item in json.load(fh):
+                title, desc = item.get("title", {}), item.get("description", {})
+                fallback = title.get("uz") or title.get("en") or title.get("ru") or ""
+                rows.append((
+                    title.get("en") or fallback, title.get("uz") or fallback,
+                    title.get("ru") or fallback, desc.get("en", ""), desc.get("uz", ""),
+                    desc.get("ru", ""), item.get("link", ""), item.get("type", "video"),
+                    item.get("duration", ""),
+                ))
+    return rows
+
+
+def row_to_content(row):
+    """Turn a magazines row back into the JSON format used in content/*.json."""
+    item = {"type": row["type"], "link": row["link"] or ""}
+    if row["duration"]:
+        item["duration"] = row["duration"]
+    item["title"] = {c: row[f"title_{c}"] for c in ("uz", "ru", "en")}
+    item["description"] = {c: row[f"description_{c}"] or "" for c in ("uz", "ru", "en")}
+    return item
 
 
 def init_db():
@@ -199,11 +216,17 @@ def init_db():
             is_admin INTEGER DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"""
     )
+    if "duration" not in {r[1] for r in db.execute("PRAGMA table_info(magazines)")}:
+        db.execute("ALTER TABLE magazines ADD COLUMN duration TEXT")
+    # Drop the two placeholder items from the first version so real content can load.
+    rows = db.execute("SELECT title_en, link FROM magazines").fetchall()
+    if rows and all(t in OLD_PLACEHOLDER_TITLES and not link for t, link in rows):
+        db.execute("DELETE FROM magazines")
     if db.execute("SELECT COUNT(*) FROM magazines").fetchone()[0] == 0:
+        # Insert oldest first, so the first item in each file gets the highest id.
         db.executemany(
-            """INSERT INTO magazines (title_en, title_uz, title_ru, description_en,
-               description_uz, description_ru, link, type) VALUES (?,?,?,?,?,?,?,?)""",
-            SEED_MEDIA,
+            f"INSERT INTO magazines ({', '.join(MEDIA_COLUMNS)}) VALUES ({', '.join('?' * len(MEDIA_COLUMNS))})",
+            list(reversed(load_seed_content())),
         )
     db.commit()
     db.close()
@@ -307,6 +330,38 @@ def csrf_protect():
 # ---------- TEMPLATE HELPERS ----------
 
 
+YOUTUBE_RE = re.compile(
+    r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})"
+)
+
+
+def youtube_id(link):
+    match = YOUTUBE_RE.search(link or "")
+    return match.group(1) if match else None
+
+
+NUMBERED_RE = re.compile(r"^\d+[.)] ")
+
+
+@app.template_filter("rich")
+def rich_text(text):
+    """Plain text to HTML: blank lines split paragraphs, "- " and "1. " lines become lists."""
+    out = []
+    for block in re.split(r"\n\s*\n", (text or "").strip()):
+        lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
+        if not lines:
+            continue
+        if all(ln.startswith(("- ", "• ")) for ln in lines):
+            items = "".join(f"<li>{escape(ln[2:])}</li>" for ln in lines)
+            out.append(f"<ul>{items}</ul>")
+        elif all(NUMBERED_RE.match(ln) for ln in lines):
+            items = "".join(f"<li>{escape(NUMBERED_RE.sub('', ln))}</li>" for ln in lines)
+            out.append(f"<ol>{items}</ol>")
+        else:
+            out.append("<p>" + "<br>".join(str(escape(ln)) for ln in lines) + "</p>")
+    return Markup("".join(out))
+
+
 @app.context_processor
 def inject_helpers():
     def lang_url(code):
@@ -334,6 +389,7 @@ def inject_helpers():
         "csrf_token": csrf_token,
         "t_field": t_field,
         "fmt_date": fmt_date,
+        "youtube_id": youtube_id,
         "current_year": today_local().year,
         "bot_username": bot.username(),
         "site_url": SITE_URL or request.url_root.rstrip("/"),
@@ -419,10 +475,14 @@ bot.setup(
 
 @app.route("/")
 def index():
-    media_items = get_db().execute(
-        "SELECT * FROM magazines ORDER BY created_at DESC LIMIT 3"
+    db = get_db()
+    media_items = db.execute(
+        "SELECT * FROM magazines WHERE type != 'advice' ORDER BY id DESC LIMIT 3"
     ).fetchall()
-    return render_template("index.html", media_items=media_items)
+    advice_items = db.execute(
+        "SELECT * FROM magazines WHERE type = 'advice' ORDER BY id DESC LIMIT 3"
+    ).fetchall()
+    return render_template("index.html", media_items=media_items, advice_items=advice_items)
 
 
 @app.route("/about")
@@ -527,7 +587,11 @@ def taken_slots():
 def media():
     q = request.args.get("q", "").strip()
     filter_type = request.args.get("type", "").strip().lower()
-    sql, params = "SELECT * FROM magazines WHERE 1=1", []
+    db = get_db()
+    counts = dict(db.execute(
+        "SELECT type, COUNT(*) FROM magazines WHERE type != 'advice' GROUP BY type"
+    ).fetchall())
+    sql, params = "SELECT * FROM magazines WHERE type != 'advice'", []
     if filter_type in MEDIA_TYPES:
         sql += " AND type = ?"
         params.append(filter_type)
@@ -535,11 +599,22 @@ def media():
         sql += """ AND (title_en LIKE ? OR title_uz LIKE ? OR title_ru LIKE ?
                    OR description_en LIKE ? OR description_uz LIKE ? OR description_ru LIKE ?)"""
         params.extend([f"%{q}%"] * 6)
-    sql += " ORDER BY created_at DESC"
-    content = get_db().execute(sql, params).fetchall()
+    sql += " ORDER BY id DESC"
+    content = db.execute(sql, params).fetchall()
+    # Only show filter chips for types that have something in them.
+    types = [m for m in MEDIA_TYPES if counts.get(m) or m == filter_type]
     return render_template(
-        "media.html", content=content, q=q, filter_type=filter_type, media_types=MEDIA_TYPES
+        "media.html", content=content, q=q, filter_type=filter_type, media_types=types,
+        counts=counts,
     )
+
+
+@app.route("/advice")
+def advice():
+    items = get_db().execute(
+        "SELECT * FROM magazines WHERE type = 'advice' ORDER BY id DESC"
+    ).fetchall()
+    return render_template("advice.html", items=items)
 
 
 # ---------- PATIENTS ----------
@@ -738,6 +813,17 @@ def add_note(appointment_id):
     return redirect(back)
 
 
+def fetch_youtube_title(link):
+    """Ask YouTube for a video's title, so pasting a link is enough."""
+    url = "https://www.youtube.com/oembed?format=json&url=" + urllib.parse.quote(link, safe="")
+    try:
+        with urllib.request.urlopen(url, timeout=6) as resp:
+            return (json.loads(resp.read().decode("utf-8")).get("title") or "").strip()[:200]
+    except Exception:  # network errors, private videos, bad links
+        log.info("Could not fetch a YouTube title for %s", link)
+        return ""
+
+
 @app.route("/doctor/media", methods=["GET", "POST"])
 @doctor_required
 def manage_media():
@@ -745,9 +831,9 @@ def manage_media():
     if request.method == "POST":
         f = request.form
         media_id = f.get("id")
-        media_type = f.get("type", "magazine").strip().lower()
-        if media_type not in MEDIA_TYPES:
-            media_type = "magazine"
+        media_type = f.get("type", "video").strip().lower()
+        if media_type not in CONTENT_TYPES:
+            media_type = "video"
         link = f.get("link", "").strip()
         if link and not link.startswith(("http://", "https://")):
             link = "https://" + link
@@ -755,7 +841,10 @@ def manage_media():
             f.get("title_en", "").strip(), f.get("title_uz", "").strip(), f.get("title_ru", "").strip(),
             f.get("description_en", "").strip(), f.get("description_uz", "").strip(),
             f.get("description_ru", "").strip(), link, media_type,
+            f.get("duration", "").strip()[:12],
         ]
+        if not any(values[:3]) and youtube_id(link):
+            values[:3] = [fetch_youtube_title(link)] * 3
         if not any(values[:3]):
             flash_t("err_media_title", "error")
             return redirect(url_for("manage_media", media_id=media_id or None))
@@ -765,14 +854,14 @@ def manage_media():
         if media_id:
             db.execute(
                 """UPDATE magazines SET title_en=?, title_uz=?, title_ru=?, description_en=?,
-                   description_uz=?, description_ru=?, link=?, type=? WHERE id=?""",
+                   description_uz=?, description_ru=?, link=?, type=?, duration=? WHERE id=?""",
                 (*values, media_id),
             )
             flash_t("ok_media_updated")
         else:
             db.execute(
-                """INSERT INTO magazines (title_en, title_uz, title_ru, description_en,
-                   description_uz, description_ru, link, type) VALUES (?,?,?,?,?,?,?,?)""",
+                f"INSERT INTO magazines ({', '.join(MEDIA_COLUMNS)}) "
+                f"VALUES ({', '.join('?' * len(MEDIA_COLUMNS))})",
                 values,
             )
             flash_t("ok_media_added")
@@ -783,9 +872,25 @@ def manage_media():
     edit_item = (
         db.execute("SELECT * FROM magazines WHERE id = ?", (edit_id,)).fetchone() if edit_id else None
     )
-    items = db.execute("SELECT * FROM magazines ORDER BY created_at DESC").fetchall()
+    items = db.execute("SELECT * FROM magazines ORDER BY id DESC").fetchall()
     return render_template(
-        "doctor_media.html", items=items, edit_item=edit_item, media_types=MEDIA_TYPES
+        "doctor_media.html", items=items, edit_item=edit_item, media_types=CONTENT_TYPES
+    )
+
+
+@app.route("/doctor/media/export.json")
+@doctor_required
+def export_media():
+    """Download media.json or advice.json in the same format as the files in content/."""
+    part = "advice" if request.args.get("part") == "advice" else "media"
+    op = "=" if part == "advice" else "!="
+    rows = get_db().execute(
+        f"SELECT * FROM magazines WHERE type {op} 'advice' ORDER BY id DESC"
+    ).fetchall()
+    body = json.dumps([row_to_content(r) for r in rows], ensure_ascii=False, indent=2) + "\n"
+    return Response(
+        body, mimetype="application/json",
+        headers={"Content-Disposition": f"attachment; filename={part}.json"},
     )
 
 
@@ -819,7 +924,7 @@ def robots():
 def sitemap():
     base = SITE_URL or request.url_root.rstrip("/")
     urls = []
-    for endpoint in ("index", "about", "appointment", "media"):
+    for endpoint in ("index", "about", "appointment", "media", "advice"):
         for code in LANGUAGES:
             urls.append(f"<url><loc>{base}{url_for(endpoint)}?lang={code}</loc></url>")
     xml = (

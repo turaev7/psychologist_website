@@ -46,6 +46,7 @@
         <ul class="nav-links">
           <li><a href="{{ url_for('about') }}" {% if ep == 'about' %}aria-current="page"{% endif %}>{{ _('about') }}</a></li>
           <li><a href="{{ url_for('media') }}" {% if ep == 'media' %}aria-current="page"{% endif %}>{{ _('media') }}</a></li>
+          <li><a href="{{ url_for('advice') }}" {% if ep == 'advice' %}aria-current="page"{% endif %}>{{ _('advice') }}</a></li>
           {% if current_user.is_authenticated and current_user.is_doctor %}
             <li><a href="{{ url_for('doctor_dashboard') }}" {% if ep and ep.startswith(('doctor_dashboard')) %}aria-current="page"{% endif %}>{{ _('doctor_dashboard') }}</a></li>
             <li><a href="{{ url_for('manage_media') }}" {% if ep == 'manage_media' %}aria-current="page"{% endif %}>{{ _('media_admin') }}</a></li>
@@ -101,6 +102,8 @@
           <li><a href="tel:+998973305681">+998 97 330 56 81</a></li>
           <li><a href="mailto:guliturayeva@psychologist.com">guliturayeva@psychologist.com</a></li>
           <li><a href="https://instagram.com/dr.guli_bekmurodova" target="_blank" rel="noopener">Instagram: dr.guli_bekmurodova</a></li>
+          <li><a href="https://t.me/guli_turaeva_psixolog" target="_blank" rel="noopener">{{ _('footer_tg_channel') }}</a></li>
+          <li><a href="https://www.youtube.com/@Psixoterapevt_turaeva" target="_blank" rel="noopener">YouTube: Psixoterapevt_turaeva</a></li>
           {% if bot_username %}<li><a href="https://t.me/{{ bot_username }}" target="_blank" rel="noopener">Telegram: @{{ bot_username }}</a></li>{% endif %}
         </ul>
       </div>

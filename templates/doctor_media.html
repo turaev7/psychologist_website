@@ -9,7 +9,11 @@
         <h1>{{ _('media_admin_title') }}</h1>
         <p class="muted" style="max-width: 40em">{{ _('media_admin_description') }}</p>
       </div>
-      <a class="btn btn-quiet btn-sm" href="{{ url_for('doctor_dashboard') }}">{{ _('doctor_dashboard') }}</a>
+      <div class="actions">
+        <a class="btn btn-quiet btn-sm" href="{{ url_for('export_media') }}" download>media.json</a>
+        <a class="btn btn-quiet btn-sm" href="{{ url_for('export_media', part='advice') }}" download>advice.json</a>
+        <a class="btn btn-quiet btn-sm" href="{{ url_for('doctor_dashboard') }}">{{ _('doctor_dashboard') }}</a>
+      </div>
     </div>
 
     <div class="dash-cols" style="grid-template-columns: 0.9fr 1.1fr">
@@ -36,12 +40,17 @@
           {% for code in ['uz', 'ru', 'en'] %}
           <div class="field">
             <label for="description_{{ code }}">{{ _('description_' + code) }}</label>
-            <textarea id="description_{{ code }}" name="description_{{ code }}" rows="3">{{ (edit_item['description_' + code] or '') if edit_item else '' }}</textarea>
+            <textarea id="description_{{ code }}" name="description_{{ code }}" rows="{{ 8 if edit_item and edit_item['type'] == 'advice' else 3 }}">{{ (edit_item['description_' + code] or '') if edit_item else '' }}</textarea>
           </div>
           {% endfor %}
           <div class="field">
             <label for="link">{{ _('media_link') }}</label>
-            <input type="url" id="link" name="link" placeholder="https://" value="{{ (edit_item['link'] or '') if edit_item else '' }}">
+            <input type="url" id="link" name="link" placeholder="https://www.youtube.com/watch?v=…" value="{{ (edit_item['link'] or '') if edit_item else '' }}">
+            <p class="hint">{{ _('media_link_hint') }}</p>
+          </div>
+          <div class="field">
+            <label for="duration">{{ _('media_duration') }} <span class="hint">({{ _('optional') }})</span></label>
+            <input type="text" id="duration" name="duration" placeholder="12:34" maxlength="12" value="{{ (edit_item['duration'] or '') if edit_item else '' }}">
           </div>
           <div class="actions">
             <button class="btn btn-primary" type="submit">{{ _('media_save') }}</button>
