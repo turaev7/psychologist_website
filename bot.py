@@ -39,6 +39,8 @@ def setup(**deps):
     D["username"] = ""
     if deps["token"]:
         threading.Thread(target=_bootstrap, daemon=True).start()
+    else:
+        log.warning("Telegram bot: TELEGRAM_BOT_TOKEN is empty; bot is OFF")
 
 
 def enabled():
@@ -76,8 +78,11 @@ def api_async(method, **params):
 
 def _bootstrap():
     me = api("getMe")
-    if me:
-        D["username"] = me.get("username", "")
+    if not me:
+        log.warning("Telegram bot: token rejected or Telegram unreachable; bot is OFF")
+        return
+    D["username"] = me.get("username", "")
+    log.warning("Telegram bot: connected as @%s", D["username"])
     if D.get("base_url"):
         api(
             "setWebhook",
@@ -86,6 +91,7 @@ def _bootstrap():
             allowed_updates=["message", "callback_query"],
             drop_pending_updates=False,
         )
+        log.warning("Telegram bot: webhook set to %s/telegram/webhook", D["base_url"].rstrip("/"))
     for code in D["languages"]:
         api("setMyCommands", language_code=code, commands=[
             {"command": "start", "description": tr(code, "tg_cmd_start")},
