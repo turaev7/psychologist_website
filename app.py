@@ -316,6 +316,7 @@ def detect_language():
 @app.before_request
 def set_language():
     g.lang = detect_language()
+    bot.ensure_started()
 
 
 def translate(key, **kwargs):

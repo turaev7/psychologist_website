@@ -49,10 +49,29 @@ def setup(**deps):
     D["last_error"] = ""
     D["secret"] = hashlib.sha256(("webhook:" + deps["token"]).encode()).hexdigest()[:48] if deps["token"] else ""
     D["username"] = ""
+    D.pop("_boot_pid", None)
     if deps["token"]:
-        threading.Thread(target=_bootstrap, daemon=True).start()
+        ensure_started()
     else:
         log.warning("Telegram bot: TELEGRAM_BOT_TOKEN is empty; bot is OFF")
+
+
+_boot_lock = threading.Lock()
+
+
+def ensure_started():
+    """Connect to Telegram and set the webhook once per process. gunicorn may import
+    the app in one process and serve requests from forked workers, where a thread
+    started at import time does not exist, so each worker checks on its first request."""
+    if not enabled():
+        return
+    import os
+    with _boot_lock:
+        if D.get("_boot_pid") == os.getpid():
+            return
+        D["_boot_pid"] = os.getpid()
+        D["status"] = "starting"
+    threading.Thread(target=_bootstrap, daemon=True).start()
 
 
 def status():
