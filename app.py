@@ -309,8 +309,8 @@ def detect_language():
         return requested
     if session.get("language") in LANGUAGES:
         return session["language"]
-    best = request.accept_languages.best_match(LANGUAGES)
-    return best or DEFAULT_LANG
+    # First visit: always Uzbek, whatever the browser's language is.
+    return DEFAULT_LANG
 
 
 @app.before_request
