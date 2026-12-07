@@ -518,7 +518,23 @@ def index():
     advice_items = db.execute(
         "SELECT * FROM magazines WHERE type = 'advice' ORDER BY id DESC LIMIT 3"
     ).fetchall()
-    return render_template("index.html", media_items=media_items, advice_items=advice_items)
+    return render_template("index.html", media_items=media_items, advice_items=advice_items,
+                           exercise_of_day=exercise_of_day())
+
+
+# Self-help exercises; each has a template in templates/exercises/<id>.html.
+EXERCISES = ("breath", "pmr")
+
+
+def exercise_of_day(day=None):
+    """A different exercise on the home page each day (Tashkent time)."""
+    day = day or today_local()
+    return EXERCISES[day.toordinal() % len(EXERCISES)]
+
+
+@app.route("/exercises")
+def exercises():
+    return render_template("exercises.html")
 
 
 @app.route("/about")
@@ -965,7 +981,7 @@ def robots():
 def sitemap():
     base = SITE_URL or request.url_root.rstrip("/")
     urls = []
-    for endpoint in ("index", "about", "appointment", "media", "advice"):
+    for endpoint in ("index", "about", "appointment", "media", "advice", "exercises"):
         for code in LANGUAGES:
             urls.append(f"<url><loc>{base}{url_for(endpoint)}?lang={code}</loc></url>")
     xml = (

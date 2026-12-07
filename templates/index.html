@@ -68,22 +68,14 @@
   </div>
 </section>
 
-<section class="section breath-section" aria-labelledby="breath-title">
-  <div class="wrap breath">
-    <div class="breath-copy">
-      <h2 id="breath-title">{{ _('breath_title') }}</h2>
-      <p>{{ _('breath_text') }}</p>
-      <button class="btn btn-quiet" type="button" id="breathBtn"
-              data-start="{{ _('breath_start') }}" data-stop="{{ _('breath_stop') }}">{{ _('breath_start') }}</button>
-    </div>
-    <div class="breath-stage" aria-hidden="true">
-      <div class="breath-ring"></div>
-      <div class="breath-circle" id="breathCircle"></div>
-      <p class="breath-cue" id="breathCue" aria-live="polite"
-         data-in="{{ _('breath_in') }}" data-hold="{{ _('breath_hold') }}"
-         data-out="{{ _('breath_out') }}" data-done="{{ _('breath_done') }}"></p>
-    </div>
+<section class="section exercise-of-day" id="exercise">
+  {% set more_link = True %}
+  {% include "exercises/" ~ exercise_of_day ~ ".html" %}
+  {% if exercise_of_day != 'breath' %}
+  <div class="wrap exercise-more">
+    <a class="btn btn-quiet" href="{{ url_for('exercises') }}">{{ _('exercises_more') }}</a>
   </div>
+  {% endif %}
 </section>
 
 <section class="section">

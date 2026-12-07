@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ _('exercises') }}: {{ _('site_name') }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="wrap">
+    <h1>{{ _('exercises_title') }}</h1>
+    <p class="lead">{{ _('exercises_intro') }}</p>
+    <nav class="exercise-jump" aria-label="{{ _('exercises_jump') }}">
+      <a class="chip" href="#breath">{{ _('breath_title') }}</a>
+      <a class="chip" href="#pmr">{{ _('pmr_title') }}</a>
+    </nav>
+  </div>
+</section>
+
+{% set more_link = False %}
+<section class="exercise-block" id="breath">
+  {% include "exercises/breath.html" %}
+</section>
+
+<section class="exercise-block" id="pmr">
+  {% include "exercises/pmr.html" %}
+</section>
+{% endblock %}

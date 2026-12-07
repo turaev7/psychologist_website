@@ -26,7 +26,7 @@ def next_weekday():
 def test_public_pages_all_languages():
     c = app.test_client()
     for lang in ("uz", "ru", "en"):
-        for path in ("/", "/about", "/appointment", "/media", "/patient/login", "/doctor/login"):
+        for path in ("/", "/about", "/appointment", "/media", "/advice", "/exercises", "/patient/login", "/doctor/login"):
             r = c.get(f"{path}?lang={lang}")
             assert r.status_code == 200, (path, lang)
             body = r.get_data(as_text=True)
@@ -180,6 +180,25 @@ def test_placeholder_rows_are_replaced():
     assert db.execute("SELECT COUNT(*) FROM magazines").fetchone()[0] == 1 + len(appmod.load_seed_content(["articles.json"]))
     db.close()
 
+
+
+def test_exercises_page_and_daily_rotation():
+    c = app.test_client()
+    for lang, title in (("uz", "Progressiv mushak relaksatsiyasi"), ("ru", "Прогрессивная мышечная релаксация"),
+                        ("en", "Progressive Muscle Relaxation")):
+        body = c.get(f"/exercises?lang={lang}").get_data(as_text=True)
+        assert title in body and 'id="pmr-root"' in body and 'id="breathBtn"' in body, lang
+        # Every text the script needs is present in this language.
+        data = re.search(r'<script type="application/json" id="pmr-i18n">(.*?)</script>', body, re.S).group(1)
+        import json
+        texts = json.loads(data)
+        assert all(v and not v.startswith("pmr_") for v in texts.values()), lang
+    # A different exercise each day, cycling through all of them.
+    days = [date(2026, 1, 1) + timedelta(days=i) for i in range(len(appmod.EXERCISES))]
+    assert sorted(appmod.exercise_of_day(d) for d in days) == sorted(appmod.EXERCISES)
+    assert appmod.exercise_of_day(days[0]) != appmod.exercise_of_day(days[1])
+    home = c.get("/?lang=uz").get_data(as_text=True)
+    assert "/exercises" in home and ('id="pmr-root"' in home or 'id="breathBtn"' in home)
 
 
 if __name__ == "__main__":

@@ -94,3 +94,12 @@ The doctor can also add, edit and delete items at **/doctor/media**: pasting a Y
 empty title fills in the title from YouTube. The **media.json**, **articles.json** and **advice.json** buttons on that page download
 the current content in the same format. On the free Render plan the database resets on every deploy, so
 to keep changes made there, save those downloads over the files in `content/` and commit them.
+
+## Exercises
+
+The `/exercises` page shows every self-help exercise; the home page shows one of them, a different one each day (Tashkent time).
+
+- Each exercise is one file in `templates/exercises/<id>.html` (markup, styles and script together).
+- Its texts live in `translations.json` in all three languages, so it follows the site's language switch.
+- To add one: create the file, add its texts, add its id to `EXERCISES` in `app.py`, and add a section for it in `templates/exercises.html`.
+- Muscle relaxation (`pmr.html`): the muscle groups and phase lengths are the `GROUPS` and `PHASES` lists at the top of its script.

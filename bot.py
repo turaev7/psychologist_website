@@ -136,6 +136,7 @@ def api_async(method, **params):
 
 
 def _bootstrap():
+    import os
     import time
     me = None
     for attempt in range(6):  # Telegram can be briefly unreachable while the instance boots
@@ -151,16 +152,19 @@ def _bootstrap():
     D["status"] = "connected"
     log.warning("Telegram bot: connected as @%s", D["username"])
     if D.get("base_url"):
-        hooked = api(
-            "setWebhook",
-            url=D["base_url"].rstrip("/") + "/telegram/webhook",
-            secret_token=D["secret"],
-            allowed_updates=["message", "callback_query"],
-            drop_pending_updates=False,
-        )
+        url = D["base_url"].rstrip("/") + "/telegram/webhook"
+        # Several workers start at once and set the same webhook; when Telegram
+        # rate-limits one of them (HTTP 429), wait and try again.
+        hooked = False
+        for attempt in range(5):
+            if api("setWebhook", url=url, secret_token=D["secret"],
+                   allowed_updates=["message", "callback_query"], drop_pending_updates=False):
+                hooked = True
+                break
+            time.sleep(2 * (attempt + 1) + (attempt == 0) * (os.getpid() % 3))
         if hooked:
             D["status"] = "connected, webhook set"
-            log.warning("Telegram bot: webhook set to %s/telegram/webhook", D["base_url"].rstrip("/"))
+            log.warning("Telegram bot: webhook set to %s", url)
         else:
             D["status"] = "error: could not set webhook"
     else:

@@ -48,6 +48,7 @@
           <li><a href="{{ url_for('about') }}" {% if ep == 'about' %}aria-current="page"{% endif %}>{{ _('about') }}</a></li>
           <li><a href="{{ url_for('media') }}" {% if ep == 'media' %}aria-current="page"{% endif %}>{{ _('media') }}</a></li>
           <li><a href="{{ url_for('advice') }}" {% if ep == 'advice' %}aria-current="page"{% endif %}>{{ _('advice') }}</a></li>
+          <li><a href="{{ url_for('exercises') }}" {% if ep == 'exercises' %}aria-current="page"{% endif %}>{{ _('exercises') }}</a></li>
           {% if current_user.is_authenticated and current_user.is_doctor %}
             <li><a href="{{ url_for('doctor_dashboard') }}" {% if ep and ep.startswith(('doctor_dashboard')) %}aria-current="page"{% endif %}>{{ _('doctor_dashboard') }}</a></li>
             <li><a href="{{ url_for('manage_media') }}" {% if ep == 'manage_media' %}aria-current="page"{% endif %}>{{ _('media_admin') }}</a></li>
@@ -104,6 +105,7 @@
             <li><a href="{{ url_for('about') }}">{{ _('about') }}</a></li>
             <li><a href="{{ url_for('media') }}">{{ _('media') }}</a></li>
             <li><a href="{{ url_for('advice') }}">{{ _('advice') }}</a></li>
+            <li><a href="{{ url_for('exercises') }}">{{ _('exercises') }}</a></li>
             <li><a href="{{ url_for('appointment') }}">{{ _('appointment') }}</a></li>
           </ul>
         </nav>

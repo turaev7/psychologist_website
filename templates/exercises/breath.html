@@ -1,0 +1,19 @@
+{# Breathing pause: 4 s in, 2 s hold, 6 s out, five rounds. Logic is in static/js/main.js. #}
+<div class="wrap breath" aria-labelledby="breath-title">
+  <div class="breath-copy">
+    <h2 id="breath-title">{{ _('breath_title') }}</h2>
+    <p>{{ _('breath_text') }}</p>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="breathBtn"
+              data-start="{{ _('breath_start') }}" data-stop="{{ _('breath_stop') }}">{{ _('breath_start') }}</button>
+      {% if more_link %}<a class="btn btn-quiet" href="{{ url_for('exercises') }}">{{ _('exercises_more') }}</a>{% endif %}
+    </div>
+  </div>
+  <div class="breath-stage" aria-hidden="true">
+    <div class="breath-ring"></div>
+    <div class="breath-circle" id="breathCircle"></div>
+    <p class="breath-cue" id="breathCue" aria-live="polite"
+       data-in="{{ _('breath_in') }}" data-hold="{{ _('breath_hold') }}"
+       data-out="{{ _('breath_out') }}" data-done="{{ _('breath_done') }}"></p>
+  </div>
+</div>

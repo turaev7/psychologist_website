@@ -1,0 +1,384 @@
+{#
+  Progressive Muscle Relaxation (PMR) widget.
+  Self-contained: markup, styles and script live in this one file; everything is prefixed "pmr-".
+  Texts come from translations.json (keys pmr_*), so the widget follows the site language.
+  Nothing is stored: no cookies, no localStorage, no requests.
+#}
+<style>
+  .pmr-wrap {
+    --pmr-bg: #f4f1ec;
+    --pmr-card: #ffffff;
+    --pmr-relax: #5f8b7a;
+    --pmr-relax-pale: #cfe0d8;
+    --pmr-tense: #c97b63;
+    --pmr-tense-light: #ebc3b5;
+    --pmr-idle: #e4ddd2;
+    --pmr-ink: #2c2a27;
+    --pmr-soft: #6f6a63;
+    background: var(--pmr-bg);
+    border-radius: 32px;
+    padding: clamp(12px, 3vw, 28px);
+    color: var(--pmr-ink);
+  }
+  .pmr-card {
+    max-width: 640px; margin: 0 auto;
+    background: var(--pmr-card); border-radius: 24px;
+    box-shadow: 0 1px 2px rgba(44, 42, 39, .06), 0 18px 40px -20px rgba(44, 42, 39, .28);
+    padding: clamp(20px, 4vw, 32px);
+    font-family: inherit; line-height: 1.5;
+  }
+  .pmr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .pmr-title { margin: 0; font-size: clamp(1.3rem, 3vw, 1.6rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; color: var(--pmr-ink); }
+  .pmr-sub { margin: 8px 0 0; color: var(--pmr-soft); font-size: 0.97rem; }
+
+  .pmr-btn {
+    font: inherit; font-size: 0.95rem; font-weight: 500; cursor: pointer;
+    min-height: 44px; padding: 0.55em 1.2em; border-radius: 999px;
+    border: 1.5px solid var(--pmr-idle); background: var(--pmr-card); color: var(--pmr-ink);
+    transition: background-color .2s, border-color .2s;
+  }
+  .pmr-btn:hover { border-color: var(--pmr-soft); }
+  .pmr-btn:focus-visible { outline: 3px solid var(--pmr-relax); outline-offset: 2px; }
+  .pmr-btn[hidden] { display: none; }
+  .pmr-btn-main { background: var(--pmr-relax); border-color: var(--pmr-relax); color: #fff; }
+  .pmr-btn-main:hover { background: #4f7768; border-color: #4f7768; }
+  .pmr-sound { flex: none; min-height: 38px; font-size: 0.85rem; padding: 0.4em 0.9em; white-space: nowrap; }
+
+  .pmr-body {
+    display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 24px; align-items: center;
+    margin-top: 24px;
+  }
+  .pmr-figure { width: 100%; max-width: 190px; justify-self: center; }
+  .pmr-figure [data-part] { fill: var(--pmr-idle); transition: fill .4s ease; transform-box: fill-box; transform-origin: center; }
+  .pmr-figure .pmr-neck { fill: var(--pmr-idle); }
+  .pmr-figure [data-state="ready"] { fill: var(--pmr-tense-light); }
+  .pmr-figure [data-state="tense"] { fill: var(--pmr-tense); animation: pmr-squeeze 1s ease-in-out infinite; }
+  .pmr-figure [data-state="relax"] { fill: var(--pmr-relax); }
+  .pmr-figure [data-state="done"] { fill: var(--pmr-relax-pale); }
+  @keyframes pmr-squeeze { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.94); } }
+
+  .pmr-panel { text-align: center; }
+  .pmr-timer { position: relative; width: 168px; height: 168px; margin: 0 auto; }
+  .pmr-timer > svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .pmr-ring-bg { fill: none; stroke: var(--pmr-idle); stroke-width: 10; }
+  .pmr-ring { fill: none; stroke: var(--pmr-relax); stroke-width: 10; stroke-linecap: round; transition: stroke .3s; }
+  .pmr-ring.pmr-is-tense { stroke: var(--pmr-tense); }
+  .pmr-timer-text { position: absolute; inset: 0; display: grid; place-content: center; gap: 2px; }
+  .pmr-seconds { font-size: 2.6rem; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
+  .pmr-phase { font-size: 0.88rem; line-height: 1.2; color: var(--pmr-soft); max-width: 116px; margin: 4px auto 0; text-align: center; }
+  .pmr-check { display: none; color: var(--pmr-relax); }
+  .pmr-wrap[data-finished] .pmr-check { display: block; margin: 0 auto; }
+  .pmr-wrap[data-finished] .pmr-seconds { display: none; }
+
+  .pmr-step { margin: 16px 0 2px; font-size: 0.88rem; color: var(--pmr-soft); }
+  .pmr-part { margin: 0; font-size: 1.25rem; font-weight: 500; }
+  .pmr-text { margin: 6px auto 0; max-width: 26em; min-height: 3em; color: var(--pmr-ink); }
+
+  .pmr-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 24px; }
+
+  .pmr-progress { display: flex; gap: 4px; margin-top: 24px; }
+  .pmr-seg { flex: 1; height: 5px; border-radius: 3px; background: var(--pmr-idle); transition: background-color .4s; }
+  .pmr-seg[data-state="current"] { background: var(--pmr-tense-light); }
+  .pmr-seg[data-state="done"] { background: var(--pmr-relax); }
+
+  .pmr-note { margin: 18px 0 0; font-size: 0.83rem; color: var(--pmr-soft); line-height: 1.45; }
+
+  @media (max-width: 560px) {
+    .pmr-body { grid-template-columns: 1fr; gap: 16px; }
+    .pmr-figure { max-width: 130px; }
+    .pmr-head { flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pmr-figure [data-state="tense"] { animation: none; }
+    .pmr-figure [data-part], .pmr-ring, .pmr-seg, .pmr-btn { transition: none; }
+  }
+</style>
+
+<div class="wrap">
+<div class="pmr-wrap" id="pmr-root">
+  <div class="pmr-card">
+    <div class="pmr-head">
+      <div>
+        <h2 class="pmr-title" id="pmr-title">{{ _('pmr_title') }}</h2>
+        <p class="pmr-sub">{{ _('pmr_subtitle') }}</p>
+      </div>
+      <button class="pmr-btn pmr-sound" type="button" id="pmr-sound" aria-pressed="true">{{ _('pmr_sound_on') }}</button>
+    </div>
+
+    <div class="pmr-body">
+      <!-- Body figure: each shape carries data-part so it can be highlighted. -->
+      <svg class="pmr-figure" viewBox="0 0 200 400" role="img" aria-label="{{ _('pmr_body_label') }}">
+        <circle data-part="face" cx="100" cy="42" r="28"/>
+        <rect class="pmr-neck" x="90" y="68" width="20" height="16" rx="6"/>
+        <rect data-part="shoulders" x="50" y="82" width="100" height="22" rx="11"/>
+        <rect data-part="chest" x="64" y="108" width="72" height="56" rx="14"/>
+        <rect data-part="stomach" x="67" y="168" width="66" height="50" rx="14"/>
+        <g data-part="arms">
+          <rect x="28" y="96" width="22" height="118" rx="11"/>
+          <rect x="150" y="96" width="22" height="118" rx="11"/>
+        </g>
+        <g data-part="hands">
+          <circle cx="39" cy="228" r="13"/>
+          <circle cx="161" cy="228" r="13"/>
+        </g>
+        <g data-part="legs">
+          <rect x="70" y="222" width="27" height="132" rx="13"/>
+          <rect x="103" y="222" width="27" height="132" rx="13"/>
+        </g>
+        <g data-part="feet">
+          <ellipse cx="79" cy="365" rx="19" ry="10"/>
+          <ellipse cx="121" cy="365" rx="19" ry="10"/>
+        </g>
+      </svg>
+
+      <div class="pmr-panel">
+        <div class="pmr-timer">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="pmr-ring-bg" cx="60" cy="60" r="52"/>
+            <circle class="pmr-ring" id="pmr-ring" cx="60" cy="60" r="52"/>
+          </svg>
+          <div class="pmr-timer-text">
+            <span class="pmr-seconds" id="pmr-seconds">–</span>
+            <svg class="pmr-check" width="52" height="52" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="pmr-phase" id="pmr-phase">{{ _('pmr_phase_idle') }}</span>
+          </div>
+        </div>
+        <div aria-live="polite">
+          <p class="pmr-step" id="pmr-step"></p>
+          <p class="pmr-part" id="pmr-part"></p>
+          <p class="pmr-text" id="pmr-text">{{ _('pmr_intro_text') }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="pmr-controls">
+      <button class="pmr-btn pmr-btn-main" type="button" id="pmr-start">{{ _('pmr_start') }}</button>
+      <button class="pmr-btn" type="button" id="pmr-pause" hidden>{{ _('pmr_pause') }}</button>
+      <button class="pmr-btn" type="button" id="pmr-skip" hidden>{{ _('pmr_skip') }}</button>
+      <button class="pmr-btn" type="button" id="pmr-restart" hidden>{{ _('pmr_restart') }}</button>
+    </div>
+
+    <div class="pmr-progress" id="pmr-progress" role="img" aria-label="{{ _('pmr_progress_label') }}"></div>
+
+    <p class="pmr-note">{{ _('pmr_note') }}</p>
+  </div>
+</div>
+</div>
+
+{# Translated texts for the script, in the current site language. #}
+{% set pmr_keys = ['pmr_sound_on', 'pmr_sound_off', 'pmr_pause', 'pmr_resume', 'pmr_step',
+  'pmr_phase_ready', 'pmr_phase_tense', 'pmr_phase_relax', 'pmr_phase_done', 'pmr_ready_text', 'pmr_done_text'] %}
+{% set pmr_text = {} %}
+{% for k in pmr_keys %}{% set _ignored = pmr_text.update({k: _(k)}) %}{% endfor %}
+{% for g in ['hands', 'arms', 'shoulders', 'face', 'chest', 'stomach', 'legs', 'feet'] %}
+  {% set _ignored = pmr_text.update({'pmr_' ~ g: _('pmr_' ~ g), 'pmr_' ~ g ~ '_tense': _('pmr_' ~ g ~ '_tense'), 'pmr_' ~ g ~ '_relax': _('pmr_' ~ g ~ '_relax')}) %}
+{% endfor %}
+<script type="application/json" id="pmr-i18n">{{ pmr_text|tojson }}</script>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ===== Settings: edit these to change the exercise ===== */
+
+  // Muscle groups, in order. Names and instructions live in translations.json:
+  // pmr_<id>, pmr_<id>_tense, pmr_<id>_relax.
+  var GROUPS = ["hands", "arms", "shoulders", "face", "chest", "stomach", "legs", "feet"];
+
+  // Phases of each group and how long they last, in seconds.
+  var PHASES = [
+    { id: "ready", seconds: 3 },
+    { id: "tense", seconds: 5 },
+    { id: "relax", seconds: 10 }
+  ];
+
+  // Chime notes in Hz.
+  var NOTE_TENSE = 660, NOTE_RELAX = 440, END_NOTES = [523.25, 659.25, 783.99];
+
+  /* ===== Setup ===== */
+
+  var root = document.getElementById("pmr-root");
+  if (!root) return;
+  var T = JSON.parse(document.getElementById("pmr-i18n").textContent);
+  var $ = function (id) { return document.getElementById(id); };
+  var ui = {
+    ring: $("pmr-ring"), seconds: $("pmr-seconds"), phase: $("pmr-phase"),
+    step: $("pmr-step"), part: $("pmr-part"), text: $("pmr-text"),
+    start: $("pmr-start"), pause: $("pmr-pause"), skip: $("pmr-skip"), restart: $("pmr-restart"),
+    sound: $("pmr-sound"), progress: $("pmr-progress")
+  };
+  var CIRC = 2 * Math.PI * 52;  // ring circumference (r = 52)
+  ui.ring.style.strokeDasharray = CIRC;
+  ui.ring.style.strokeDashoffset = 0;
+
+  // One progress segment per muscle group.
+  GROUPS.forEach(function () {
+    var seg = document.createElement("span");
+    seg.className = "pmr-seg";
+    ui.progress.appendChild(seg);
+  });
+  var segs = ui.progress.children;
+
+  /* ===== State ===== */
+
+  var state = {
+    group: 0, phase: 0,
+    remaining: 0,      // ms left in the current phase (kept exact across pauses)
+    phaseEnd: 0,       // performance.now() timestamp when the phase ends
+    running: false, paused: false, finished: false,
+    sound: true
+  };
+  var frame = null;
+
+  /* ===== Sound: soft sine chimes made with the Web Audio API ===== */
+
+  var audio = null;
+  function chime(freq, delay) {
+    if (!state.sound) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      var t = audio.currentTime + (delay || 0);
+      var osc = audio.createOscillator(), gain = audio.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.18, t + 0.06);   // fade in
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);  // long fade out
+      osc.connect(gain).connect(audio.destination);
+      osc.start(t);
+      osc.stop(t + 1.5);
+    } catch (e) { /* no audio support: stay silent */ }
+  }
+
+  /* ===== Drawing ===== */
+
+  function setPart(id, s) {
+    root.querySelectorAll('[data-part="' + id + '"]').forEach(function (el) {
+      if (s) el.setAttribute("data-state", s); else el.removeAttribute("data-state");
+    });
+  }
+
+  function paintBody() {
+    GROUPS.forEach(function (id, i) {
+      if (state.finished) setPart(id, "relax");
+      else if (i < state.group) setPart(id, "done");
+      else if (i === state.group && state.running) setPart(id, PHASES[state.phase].id);
+      else setPart(id, null);
+    });
+    for (var i = 0; i < segs.length; i++) {
+      var s = state.finished || i < state.group ? "done" : (i === state.group && state.running ? "current" : "");
+      if (s) segs[i].setAttribute("data-state", s); else segs[i].removeAttribute("data-state");
+    }
+  }
+
+  function paintText() {
+    var id = GROUPS[state.group], ph = PHASES[state.phase].id;
+    ui.step.textContent = T.pmr_step.replace("{n}", state.group + 1).replace("{total}", GROUPS.length);
+    ui.part.textContent = T["pmr_" + id];
+    ui.phase.textContent = T["pmr_phase_" + ph];
+    ui.text.textContent = ph === "ready" ? T.pmr_ready_text : T["pmr_" + id + "_" + ph];
+    ui.ring.classList.toggle("pmr-is-tense", ph === "tense");
+  }
+
+  function paintTimer() {
+    var total = PHASES[state.phase].seconds * 1000;
+    var left = Math.max(0, state.remaining);
+    ui.seconds.textContent = Math.ceil(left / 1000);
+    ui.ring.style.strokeDashoffset = CIRC * (1 - left / total);  // ring empties as time passes
+  }
+
+  function paintButtons() {
+    ui.start.hidden = state.running || state.finished;
+    ui.pause.hidden = !state.running;
+    ui.skip.hidden = !state.running;
+    ui.restart.hidden = !(state.running || state.finished);
+    ui.pause.textContent = state.paused ? T.pmr_resume : T.pmr_pause;
+  }
+
+  /* ===== Exercise flow ===== */
+
+  function enterPhase(group, phase) {
+    state.group = group;
+    state.phase = phase;
+    state.remaining = PHASES[phase].seconds * 1000;
+    state.phaseEnd = performance.now() + state.remaining;
+    var id = PHASES[phase].id;
+    if (id === "tense") chime(NOTE_TENSE);
+    if (id === "relax") chime(NOTE_RELAX);
+    paintText(); paintBody(); paintTimer();
+  }
+
+  function nextPhase() {
+    if (state.phase < PHASES.length - 1) enterPhase(state.group, state.phase + 1);
+    else nextGroup();
+  }
+
+  function nextGroup() {
+    if (state.group < GROUPS.length - 1) enterPhase(state.group + 1, 0);
+    else finish();
+  }
+
+  function tick(now) {
+    frame = null;
+    if (!state.running || state.paused) return;
+    state.remaining = state.phaseEnd - now;
+    if (state.remaining <= 0) nextPhase();
+    if (!state.running) return;  // finished during this tick
+    paintTimer();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function loop() { if (!frame) frame = requestAnimationFrame(tick); }
+
+  function start() {
+    state.running = true; state.paused = false; state.finished = false;
+    root.removeAttribute("data-finished");
+    enterPhase(0, 0);
+    paintButtons();
+    loop();
+  }
+
+  function togglePause() {
+    if (!state.running) return;
+    if (state.paused) {
+      state.paused = false;
+      state.phaseEnd = performance.now() + state.remaining;  // resume exactly where we stopped
+      loop();
+    } else {
+      state.paused = true;
+      state.remaining = state.phaseEnd - performance.now();
+    }
+    paintButtons();
+  }
+
+  function finish() {
+    state.running = false; state.paused = false; state.finished = true;
+    root.setAttribute("data-finished", "");
+    ui.phase.textContent = T.pmr_phase_done;
+    ui.step.textContent = "";
+    ui.part.textContent = "";
+    ui.text.textContent = T.pmr_done_text;
+    ui.ring.classList.remove("pmr-is-tense");
+    ui.ring.style.strokeDashoffset = 0;
+    paintBody(); paintButtons();
+    END_NOTES.forEach(function (f, i) { chime(f, i * 0.35); });
+  }
+
+  /* ===== Buttons ===== */
+
+  ui.start.addEventListener("click", start);
+  ui.restart.addEventListener("click", start);
+  ui.pause.addEventListener("click", togglePause);
+  ui.skip.addEventListener("click", function () {
+    if (!state.running) return;
+    nextGroup();
+    if (state.running && !state.paused) loop();
+  });
+  ui.sound.addEventListener("click", function () {
+    state.sound = !state.sound;
+    ui.sound.setAttribute("aria-pressed", String(state.sound));
+    ui.sound.textContent = state.sound ? T.pmr_sound_on : T.pmr_sound_off;
+  });
+})();
+</script>

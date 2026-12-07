@@ -428,9 +428,14 @@ h3 { font-size: 1.3rem; line-height: 1.25; letter-spacing: -0.015em; }
 }
 @media (max-width: 560px) { .facts { grid-template-columns: 1fr; } }
 
-/* ---------- Breathing pause ---------- */
+/* ---------- Exercises ---------- */
 
-.breath-section { padding-bottom: 0; }
+.exercise-of-day { padding-bottom: 0; }
+.exercise-more { display: flex; justify-content: center; margin-top: 20px; }
+.exercise-jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+.exercise-block { padding-bottom: clamp(40px, 6vw, 72px); }
+
+/* ---------- Breathing pause ---------- */
 
 .breath {
   display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 80px); align-items: center;
