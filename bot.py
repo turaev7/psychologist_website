@@ -134,8 +134,7 @@ def user_row(chat_id):
 def ensure_user(chat_id, tg_user):
     row = user_row(chat_id)
     if not row:
-        guess = (tg_user or {}).get("language_code", "")[:2]
-        lang = guess if guess in D["languages"] else None
+        lang = "uz"  # everyone starts in Uzbek; "🌐 Til" switches to Russian or English
         db().execute(
             "INSERT INTO tg_users (chat_id, lang, tg_name, state, data) VALUES (?,?,?,?,?)",
             (chat_id, lang, full_name(tg_user), "", "{}"),

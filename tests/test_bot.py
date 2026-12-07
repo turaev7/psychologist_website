@@ -67,15 +67,17 @@ def test_rejects_bad_secret():
 def test_full_flow():
     # Doctor registers as admin; the password message is deleted.
     text(DOCTOR, "/start")
-    press(DOCTOR, "lang:uz")
     text(DOCTOR, "/admin")
     text(DOCTOR, "test-doctor-pw")
     assert any(m == "deleteMessage" for m, _ in SENT)
     assert "Chat ID" in last_text(DOCTOR)
 
-    # Patient: Russian detected from Telegram, goes straight to the welcome.
+    # Patient: starts in Uzbek even with a Russian Telegram app, then switches to Russian.
     text(PATIENT, "/start")
-    assert "Здравствуйте" in "".join(p["text"] for m, p in SENT if m == "sendMessage" and p["chat_id"] == PATIENT)
+    assert "Assalomu alaykum" in "".join(p["text"] for m, p in SENT if m == "sendMessage" and p["chat_id"] == PATIENT)
+    text(PATIENT, "🌐 Til")
+    press(PATIENT, "lang:ru")
+    assert "русском" in last_text(PATIENT)
     text(PATIENT, "📅 Записаться")
     day = [b for b in buttons(PATIENT) if b.startswith("d:")][0]
     press(PATIENT, day)
