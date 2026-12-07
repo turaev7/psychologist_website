@@ -13,6 +13,7 @@ import hmac
 import json
 import logging
 import threading
+import urllib.error
 import urllib.request
 from datetime import timedelta
 
@@ -31,16 +32,33 @@ BOOKING_DAYS_AHEAD = 21
 D = {}
 
 
+def clean_token(raw):
+    """Forgive common paste mistakes: spaces, quotes, a 'bot' prefix."""
+    t = (raw or "").strip().strip("'\"").strip()
+    if t.lower().startswith("bot") and ":" in t:
+        t = t[3:]
+    return t
+
+
 def setup(**deps):
     """deps: token, admin_chat_ids, doctor_password, base_url, get_db, translations,
     languages, time_slots, session_types, topics, today_local, now_local, create_appointment"""
+    deps["token"] = clean_token(deps.get("token"))
     D.update(deps)
+    D["status"] = "starting" if deps["token"] else "off: TELEGRAM_BOT_TOKEN is empty"
+    D["last_error"] = ""
     D["secret"] = hashlib.sha256(("webhook:" + deps["token"]).encode()).hexdigest()[:48] if deps["token"] else ""
     D["username"] = ""
     if deps["token"]:
         threading.Thread(target=_bootstrap, daemon=True).start()
     else:
         log.warning("Telegram bot: TELEGRAM_BOT_TOKEN is empty; bot is OFF")
+
+
+def status():
+    """Safe-to-show bot state for /healthz (never includes the token)."""
+    return {"status": D.get("status", "off"), "username": D.get("username", ""),
+            "last_error": D.get("last_error", "")}
 
 
 def enabled():
@@ -80,8 +98,17 @@ def api(method, **params):
         with urllib.request.urlopen(req, timeout=10) as resp:
             body = json.load(resp)
             return body.get("result")
+    except urllib.error.HTTPError as exc:
+        try:
+            detail = json.load(exc).get("description", "")
+        except Exception:
+            detail = ""
+        D["last_error"] = f"{method}: HTTP {exc.code} {detail}".strip()
+        log.warning("Telegram %s failed: HTTP %s %s", method, exc.code, detail)
+        return None
     except Exception as exc:
-        log.warning("Telegram %s failed: %s", method, exc)
+        D["last_error"] = f"{method}: {type(exc).__name__}"
+        log.warning("Telegram %s failed: %s", method, type(exc).__name__)
         return None
 
 
@@ -90,21 +117,35 @@ def api_async(method, **params):
 
 
 def _bootstrap():
-    me = api("getMe")
+    import time
+    me = None
+    for attempt in range(6):  # Telegram can be briefly unreachable while the instance boots
+        me = api("getMe")
+        if me or "HTTP 401" in D.get("last_error", "") or "HTTP 404" in D.get("last_error", ""):
+            break
+        time.sleep(5 * (attempt + 1))
     if not me:
+        D["status"] = "error: token rejected or Telegram unreachable"
         log.warning("Telegram bot: token rejected or Telegram unreachable; bot is OFF")
         return
     D["username"] = me.get("username", "")
+    D["status"] = "connected"
     log.warning("Telegram bot: connected as @%s", D["username"])
     if D.get("base_url"):
-        api(
+        hooked = api(
             "setWebhook",
             url=D["base_url"].rstrip("/") + "/telegram/webhook",
             secret_token=D["secret"],
             allowed_updates=["message", "callback_query"],
             drop_pending_updates=False,
         )
-        log.warning("Telegram bot: webhook set to %s/telegram/webhook", D["base_url"].rstrip("/"))
+        if hooked:
+            D["status"] = "connected, webhook set"
+            log.warning("Telegram bot: webhook set to %s/telegram/webhook", D["base_url"].rstrip("/"))
+        else:
+            D["status"] = "error: could not set webhook"
+    else:
+        D["status"] = "connected, but no https site URL, so no webhook"
     for code in D["languages"]:
         api("setMyCommands", language_code=code, commands=[
             {"command": "start", "description": tr(code, "tg_cmd_start")},

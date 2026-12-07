@@ -976,7 +976,7 @@ def sitemap():
 
 @app.route("/healthz")
 def healthz():
-    return {"ok": True}
+    return {"ok": True, "bot": bot.status()}
 
 
 @app.errorhandler(404)
